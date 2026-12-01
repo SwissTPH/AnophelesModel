@@ -10,9 +10,11 @@ To install the package:
 ```{r}
 devtools::install_github("SwissTPH/AnophelesModel")
 ```
+A tutorial explaining how to use the package is available [here](https://swisstph.github.io/AnophelesModel/articles/AnophelesModel.html).
 
-To install version 1:
+To install version 1 (this replaces version 2) and access the corresponding tutorial:
 ```{r}
-devtools::install_github("SwissTPH/AnophelesModel@v1.1.0")
+devtools::install_github("SwissTPH/AnophelesModel@v1.1.0", build_vignettes=TRUE)
+vignette("AnophelesModel", package = "AnophelesModel")
 ```
 
