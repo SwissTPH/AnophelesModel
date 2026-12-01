@@ -74,6 +74,8 @@ To install version 1:
   : Deploy a vector control intervention in an OpenMalaria scenario
 - [`eir_shares()`](https://swisstph.github.io/AnophelesModel/reference/eir_shares.md)
   : Share of each mosquito species in the EIR
+- [`get_IRS_params()`](https://swisstph.github.io/AnophelesModel/reference/get_IRS_params.md)
+  : Load IRS efficacy parameters from the built-in database
 - [`get_ITN_params()`](https://swisstph.github.io/AnophelesModel/reference/get_ITN_params.md)
   : Load ITN efficacy parameters from the built-in database
 - [`get_OM_ento_snippet()`](https://swisstph.github.io/AnophelesModel/reference/get_OM_ento_snippet.md)
@@ -86,12 +88,16 @@ To install version 1:
 - [`host_ent_param`](https://swisstph.github.io/AnophelesModel/reference/host_ent_param.md)
   : Host-specific estimated parameters for the entomological model of
   malaria transmission
+- [`IRS_parameterisations`](https://swisstph.github.io/AnophelesModel/reference/IRS_parameterisations.md)
+  : IRS efficacy parameters from experimental hut trials
 - [`ITN_parameterisations_Champagne2025`](https://swisstph.github.io/AnophelesModel/reference/ITN_parameterisations_Champagne2025.md)
   : ITN efficacy parameterisations from experimental hut trials
 - [`list_activity()`](https://swisstph.github.io/AnophelesModel/reference/list_activity.md)
   : Extract activity patterns of humans or mosquitoes
 - [`list_all_species()`](https://swisstph.github.io/AnophelesModel/reference/list_all_species.md)
   : List the taxa with entomological parameters in the package database
+- [`list_IRS_params()`](https://swisstph.github.io/AnophelesModel/reference/list_IRS_params.md)
+  : List available IRS parameterisations
 - [`list_ITN_params()`](https://swisstph.github.io/AnophelesModel/reference/list_ITN_params.md)
   : List available ITN parameterisations
 - [`om_campaigns()`](https://swisstph.github.io/AnophelesModel/reference/om_campaigns.md)

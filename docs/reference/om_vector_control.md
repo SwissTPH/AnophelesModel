@@ -33,9 +33,12 @@ om_vector_control(
 
   Named efficacies (`Deterrency`, `PrePrandial`, `PostPrandial`,
   `KillingDuringHostSeekingAbsolute`), or the output of
-  [`get_ITN_params`](https://swisstph.github.io/AnophelesModel/reference/get_ITN_params.md),
-  whose efficacy, insecticide decay, model structure and name are used
-  (unless given here).
+  [`get_ITN_params`](https://swisstph.github.io/AnophelesModel/reference/get_ITN_params.md)
+  or
+  [`get_IRS_params`](https://swisstph.github.io/AnophelesModel/reference/get_IRS_params.md),
+  whose efficacy, insecticide decay (`halflife_insecticide` or
+  `component_decay`), model structure and name are used (unless given
+  here). For IRS, add `decay_attrition = "none"`.
 
 - halflife_attrition, shape_attrition, decay_attrition:
 

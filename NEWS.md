@@ -304,6 +304,14 @@ rewritten and are **not backward compatible**.
   The dataset has a `fit` column: a trial fitted in several parts (Sovegnon)
   has one control per fit, and host-seeking killing is rescaled by the
   control of the net's own fit.
+* `get_IRS_params()` / `list_IRS_params()` load IRS efficacies at spraying
+  and their Weibull decays (half-life in days, shape >= 1) fitted to
+  experimental hut trials (`IRS_parameterisations`, currently Tchicaya et al.
+  2014), for `build_intervention(component_decay = , decay_attrition =
+  "none")` or `om_vector_control()`, in both model structures (host-seeking
+  killing rescaled by the control `alpha_0`). The decay of pre-prandial
+  killing, not fitted, is derived from the hut model.
+  `om_vector_control()` also takes the `component_decay` of such a list.
 * **Dummy-host model**: host-seeking killing
   (`KillingDuringHostSeekingAbsolute`) adds a fourth host type whose availability is the **absolute** killing rate (in
   the units of the host availabilities, not a probability). It is mutually

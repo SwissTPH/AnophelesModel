@@ -257,8 +257,11 @@ make_mult_matrices = function(ps, days, insecticide_decay = TRUE) {
 # RCT_validation/helpfunction_omu_gvi.R, also fitted an amplitude, which the
 # export then ignored).
 #
+# kappa_min = 1 keeps the decay no faster than exponential (as the IRS hut
+# fits, data-raw/IRS_parameterisations.R).
 # Returns c(L, kappa, rmse); L in days.
-fit_weibull_decay = function(curve, days, L_start = NULL, kappa_start = 1) {
+fit_weibull_decay = function(curve, days, L_start = NULL, kappa_start = 1,
+                             kappa_min = 1e-6) {
     if (all(abs(curve - 1) < 1e-12))
         return(c(L = Inf, kappa = NA_real_, rmse = 0))
     if (is.null(L_start) || !is.finite(L_start) || L_start <= 0) {
@@ -267,9 +270,9 @@ fit_weibull_decay = function(curve, days, L_start = NULL, kappa_start = 1) {
     }
     sse = function(par)
         sum((exp(-(days / par[1])^par[2] * log(2)) - curve)^2)
-    fit = optim(c(L_start, kappa_start), sse,
+    fit = optim(c(L_start, max(kappa_start, kappa_min)), sse,
                        method = "L-BFGS-B",
-                       lower = c(1e-6, 1e-6), upper = c(Inf, Inf),
+                       lower = c(1e-6, kappa_min), upper = c(Inf, Inf),
                        control = list(parscale = c(L_start, 1)))
     # Only the iteration limit (code 1) is reported: L-BFGS-B line-search codes
     # (51, 52) typically occur at the optimum (e.g. an exact Weibull, rmse 0),

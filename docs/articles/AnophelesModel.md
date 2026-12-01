@@ -2,19 +2,87 @@
 
 ## Introduction
 
-The `AnophelesModel` package parameterises a model of the mosquito
-feeding cycle (Chitnis, Smith, and Steketee 2008) using mosquito
-bionomics, human activity patterns, and user-supplied intervention
-efficacy parameters. It estimates the species-specific impact of vector
-control interventions on vectorial capacity and can generate
-parameterisations for OpenMalaria. Version 2 is a refactoring of version
-1 and is not backward compatible (see `NEWS.md` for the differences).
+The `AnophelesModel` package can be used to parameterize a model of the
+mosquito feeding cycle using data about mosquito bionomics
+(entomological characteristics) and biting patterns, as well as human
+activity and intervention effects. The different types of data have been
+extracted from field studies and experimental hut trials and are
+included in the package. The model infers the species-specific impact of
+various vector control interventions on the vectorial capacity. The
+package can be used to compare the impact of interventions for different
+mosquito species and to generate parameterizations for the entomological
+and vector control components of more complex models of malaria
+transmission dynamics. Version 2 is a refactoring of version 1 and is
+not backward compatible with it (see `NEWS.md` for the differences).
 
-The five feeding-cycle stages are: **Host seeking → Host found (P_(Ai))
-→ Fed (P_(Bi)) → Resting (P_(Ci)) → Ovipositing (P_(Di)) → back to Host
-seeking (P_(Ei))**.
+The `AnophelesModel` package is based on a state transition model of the
+feeding dynamics of a mosquito population biting a population of hosts
+defined in (Chitnis, Smith, and Steketee 2008). The model consists of a
+system of three difference equations describing the dynamics in the
+numbers of not-infected, infected, and infective mosquitoes,
+respectively. The transitions between the individual steps of the cycle
+for a host *i* are modeled through probabilities and summarized as
+follows:
 
-The typical analysis follows these steps:
+![Figure 1: Overview of the AnophelesModel R package and its components.
+The package integrates various types of input data (first panel) to
+parameterize an existing model of the mosquito feeding cycle (middle
+panel, schematic adapted from (Chitnis, Smith, and Steketee 2008)). This
+model represents the feeding cycle states with letters A through E and
+transition probabilities P\_{A^i} – P\_{E^i} between consecutive states
+for a host of type i (human, animal hosts). The dotted grey arrows
+indicate that mosquitoes can die at each stage. Blue lightning symbols
+indicate the transition probabilities affected by vector control
+interventions; in this version of the package, interventions act on
+P\_{A^i} (deterrency, host-seeking killing), P\_{B^i} (pre-prandial
+killing) and P\_{C^i} (post-prandial
+killing).](../reference/figures/Fig1.png)
+
+**Figure 1: Overview of the `AnophelesModel` R package and its
+components.** The package integrates various types of input data (first
+panel) to parameterize an existing model of the mosquito feeding cycle
+(middle panel, schematic adapted from (Chitnis, Smith, and Steketee
+2008)). This model represents the feeding cycle states with letters A
+through E and transition probabilities $P_{A^{i}}$ – $P_{E^{i}}$ between
+consecutive states for a host of type i (human, animal hosts). The
+dotted grey arrows indicate that mosquitoes can die at each stage. Blue
+lightning symbols indicate the transition probabilities affected by
+vector control interventions; in this version of the package,
+interventions act on $P_{A^{i}}$ (deterrency, host-seeking killing),
+$P_{B^{i}}$ (pre-prandial killing) and $P_{C^{i}}$ (post-prandial
+killing).
+
+These probabilities (represented by the arrows in the diagram above) are
+in turn affected by mosquito ecology, human behavior and interventions
+as described in the following sections of this vignette.
+
+This documentation provides information about the various use-cases of
+the package with examples. First, it gives an overview of the general
+analysis workflow. Next, it presents the contents of the package
+database and its data objects. Finally, it provides more detailed
+example use cases of the package functions. These examples include how
+to parameterize the embedded entomological model and evaluate the impact
+of various vector control interventions for different mosquito species
+and geographical locations, for many scenarios with uncertainty and for
+combinations of two interventions. In addition, examples are shown about
+how to produce formatted inputs for downstream analyses with the
+[OpenMalaria](https://github.com/SwissTPH/openmalaria/wiki) (Smith et
+al. 2006) individual-based model of malaria transmission dynamics.
+
+## General workflow
+
+The main analysis steps for parameterizing the model of the mosquito
+feeding cycle (Chitnis, Smith, and Steketee 2008) and estimating the
+reduction of the vectorial capacity for various vector control
+interventions are summarized in the diagram below, alongside the
+corresponding functions:
+
+    #> Warning: package 'ggplot2' was built under R version 4.5.3
+
+![Analysis steps and
+functions.](AnophelesModel_files/figure-html/unnamed-chunk-1-1.png)
+
+Analysis steps and functions.
 
 1.  [`def_vector_params()`](https://swisstph.github.io/AnophelesModel/reference/def_vector_params.md),
     [`def_host_params()`](https://swisstph.github.io/AnophelesModel/reference/def_host_params.md)
@@ -26,7 +94,9 @@ The typical analysis follows these steps:
 3.  [`build_intervention()`](https://swisstph.github.io/AnophelesModel/reference/build_intervention.md)
     (or
     [`get_ITN_params()`](https://swisstph.github.io/AnophelesModel/reference/get_ITN_params.md)
-    for published ITN parameterisations)
+    /
+    [`get_IRS_params()`](https://swisstph.github.io/AnophelesModel/reference/get_IRS_params.md)
+    for published ITN and IRS parameterisations)
 4.  [`calculate_impact()`](https://swisstph.github.io/AnophelesModel/reference/calculate_impact.md),
     or
     [`run_interventions()`](https://swisstph.github.io/AnophelesModel/reference/run_interventions.md)
@@ -35,24 +105,98 @@ The typical analysis follows these steps:
 
 ## Package database
 
+The package includes a comprehensive, curated database describing
+mosquito, human and intervention characteristics extracted after
+processing publicly available field data and organized into multiple
+data objects. Precisely, these objects include entomological (or
+bionomics) parameters characterizing various *Anopheles* species, their
+transitions in the mosquito feeding cycle, activity cycles of humans and
+mosquitoes, as well as parameters estimated from experimental hut
+studies describing the effects of various interventions. These
+parameters are used together within the entomological model included in
+the package to estimate the impact of interventions on the vectorial
+capacity. All the data objects are directly accessible to the user after
+loading the `AnophelesModel` package:
+
 ``` r
 library(AnophelesModel)
 ```
 
-**Host parameters** (`host_ent_param`): species-independent transition
-probabilities (`PBi`, `PCi`, `PDi`, `PEi`, `Kvi`) for human and animal
-hosts in the absence of interventions.
+### Host-specific entomological parameters
 
-**Mosquito bionomics** (`vec_ent_param`): parameterisations for 57
+The model considers three types of hosts (denoted with subscript *i*):
+humans protected by an intervention, unprotected humans and animal
+hosts; the dummy-host model adds a fourth, representing killing during
+host seeking (see Step 5). Each type of host has its own transition
+probabilities between the stages of the feeding cycle (e.g. nets affect
+the probability that a mosquito feeds on a protected human). The object
+`host_ent_param` contains, in the absence of interventions, for human
+and animal hosts, the probabilities that a mosquito completes the
+consecutive stages of the feeding cycle in one night, conditional on
+having reached each stage:
+
+- `PBi`: probability that a mosquito bites the host
+- `PCi`: probability that a mosquito finds a resting place after biting
+- `PDi`: probability that a mosquito survives the resting phase
+- `PEi`: probability that a mosquito lays eggs and returns to host
+  seeking
+- `Kvi`: proportion of susceptible mosquitoes that become infected after
+  biting
+
+The values, proposed by (Chitnis, Smith, and Steketee 2008) and (Briët
+et al. 2019), are the same for the three species of the table (*An.
+gambiae*, *An. funestus*, *An. arabiensis*), and
+[`def_host_params()`](https://swisstph.github.io/AnophelesModel/reference/def_host_params.md)
+uses them for any taxon:
+
+``` r
+host_ent_param
+#>           species_name   host  PBi  PCi  PDi  PEi  Kvi
+#> 1    Anopheles gambiae  human 0.95 0.95 0.99 0.88 0.03
+#> 2    Anopheles gambiae animal 0.95 0.95 0.99 0.88 0.00
+#> 3   Anopheles funestus  human 0.95 0.95 0.99 0.88 0.03
+#> 4   Anopheles funestus animal 0.95 0.95 0.99 0.88 0.00
+#> 5 Anopheles arabiensis  human 0.95 0.95 0.99 0.88 0.03
+#> 6 Anopheles arabiensis animal 0.95 0.95 0.99 0.88 0.00
+```
+
+### Mosquito bionomics
+
+The object `vec_ent_param` contains bionomics parameterisations for 57
 *Anopheles* species, 17 complexes and the genus, from the
 [AnophelesBionomics](https://github.com/SwissTPH/AnophelesBionomics)
-package, which estimates each parameter with a hierarchical Bayesian
-model (genus, complex, species) from published field data. Taxa are
-identified by their name **and** level (`species`, `complex`, `genus`);
-`imputed_traits` lists the parameters for which a taxon has no data of
-its own (values from its complex or the genus). The resting duration
-`tau` is estimated from the ratio of fed to gravid females in resting
-collections.
+package (Lemant et al. 2026). Each parameter is estimated with a
+hierarchical Bayesian model accounting for the taxonomy of the
+*Anopheles* genus (genus, complex, species) and informed by published
+field data; the values are posterior means and standard deviations. The
+parameters, with the notations of (Chitnis, Smith, and Steketee 2008),
+are:
+
+- `species_name`: name of the taxon, and `level`: `"species"`,
+  `"complex"` or `"genus"`; `complex`: parent complex of a species
+- `imputed_traits`: parameters for which the taxon has no data of its
+  own (values from its complex or the genus)
+- `M`, `M.sd`: parous rate (proportion of host-seeking mosquitoes that
+  have laid eggs at least once)
+- `Chi`, `Chi.sd`: human blood index used by the model (proportion of
+  blood meals taken on humans), by default the indoor human blood index
+- `HBI_indoor`, `HBI_outdoor` (and their `.sd`): indoor and outdoor
+  human blood indices
+- `A0`, `A0.sd`: sac rate (proportion of mosquitoes that laid eggs the
+  same day)
+- `zeta.3`: relative availability of different non-human hosts (fixed to
+  1)
+- `td`: proportion of a day that a mosquito actively seeks a host (fixed
+  to 0.33)
+- `tau`, `tau.sd`: resting duration (days), the time required for a
+  mosquito that has encountered a host to return to host seeking,
+  estimated from the ratio of fed to gravid females in resting
+  collections
+- `ts`: duration of the extrinsic incubation period (time required for
+  sporozoites to develop in mosquitoes; fixed to 10 days), and `to`:
+  oocyst development time (fixed to 5 days)
+- `endophily`, `endophily.sd`: proportion of indoor resting mosquitoes
+- `endophagy`, `endophagy.sd`: proportion of indoor feeding mosquitoes
 
 ``` r
 head(vec_ent_param)
@@ -91,20 +235,238 @@ head(vec_ent_param)
 #> 4   0.14655722 0.4822035   0.05195917
 #> 5   0.01946437 0.2274075   0.01333692
 #> 6   0.29730378 0.4554501   0.06381631
-head(list_all_species(level = "complex"))
-#>   species_name   level complex                                 imputed_traits
-#> 1   Albitarsis complex    <NA>        endophily;HBI_indoor;HBI_outdoor;tau;A0
-#> 2    Annularis complex    <NA>     endophagy;endophily;HBI_indoor;HBI_outdoor
-#> 3 Barbirostris complex    <NA> endophagy;endophily;HBI_indoor;HBI_outdoor;tau
-#> 4        Dirus complex    <NA> endophagy;endophily;HBI_indoor;HBI_outdoor;tau
-#> 5     Funestus complex    <NA>                                               
-#> 6      Gambiae complex    <NA>
 ```
 
-**Activity patterns** (`activity_patterns`): mosquito biting rhythms and
-human sleeping activity (Sherrard-Smith et al. 2019; Briët et al. 2019).
-Query with
-[`list_activity()`](https://swisstph.github.io/AnophelesModel/reference/list_activity.md).
+For example, the parameters of *Anopheles albimanus*:
+
+``` r
+vec_ent_param[vec_ent_param$species_name == "Anopheles albimanus", ]
+#>          species_name   level complex   imputed_traits         M      M.sd
+#> 5 Anopheles albimanus species    <NA> HBI_indoor;M;tau 0.5621623 0.1119596
+#>         Chi   Chi.sd HBI_indoor HBI_indoor.sd HBI_outdoor HBI_outdoor.sd
+#> 5 0.7862996 0.199351  0.7862996      0.199351   0.3204423     0.07581368
+#>          A0      A0.sd zeta.3   td      tau   tau.sd ts to endophily
+#> 5 0.4051511 0.01293158      1 0.33 2.032249 1.016027 10  5 0.0891974
+#>   endophily.sd endophagy endophagy.sd
+#> 5   0.01946437 0.2274075   0.01333692
+```
+
+Taxa are identified by their name **and** their level: the database has
+parameters for individual species, but also for complexes regrouping
+several species, named by their label. For example, `"Gambiae"` at level
+`"complex"` is the Gambiae complex, which includes *An. arabiensis*,
+*An. gambiae s.s.* and *An. coluzzii* (merged as
+`"Anopheles gambiae ss/coluzzii"`), *An. melas*, *An. merus*, and
+mosquitoes identified only to the complex. The parameters of a species
+and of its complex therefore differ:
+
+``` r
+vec_ent_param[vec_ent_param$species_name %in% c("Anopheles gambiae ss/coluzzii", "Gambiae"),
+              c("species_name", "level", "M", "Chi", "A0", "tau", "endophily", "endophagy")]
+#>                     species_name   level         M       Chi        A0      tau
+#> 33 Anopheles gambiae ss/coluzzii species 0.6132517 0.8642215 0.6205667 1.074949
+#> 64                       Gambiae complex 0.6029922 0.8037915 0.5589991 1.501915
+#>    endophily endophagy
+#> 33 0.7258244 0.5605694
+#> 64 0.7258244 0.5436387
+# Species of the Gambiae complex
+vec_ent_param[vec_ent_param$complex %in% "Gambiae", "species_name"]
+#> [1] "Anopheles arabiensis"          "Anopheles gambiae ss/coluzzii"
+#> [3] "Anopheles melas"               "Anopheles merus"
+```
+
+[`list_all_species()`](https://swisstph.github.io/AnophelesModel/reference/list_all_species.md)
+lists the taxa of a level, e.g. `list_all_species(level = "complex")`.
+
+### Human and mosquito activity patterns
+
+The table `activity_patterns` contains mosquito biting patterns and
+human sleeping activity, extracted from (Sherrard-Smith et al. 2019) and
+(Briët et al. 2019) (344 time series). Each entry has the following
+attributes:
+
+- `id`: entry ID
+- `species`: `"Homo sapiens"` for human activity, or the name of a
+  mosquito species (e.g. `"Anopheles gambiae"`) for mosquito biting
+  patterns
+- `sampling`: one of
+  - `IND`: proportion of humans indoors
+  - `BED`: proportion of humans in bed
+  - `HBI`: proportion of human biting indoors
+  - `HBO`: proportion of human biting outdoors
+  - `ABO`: proportion of animal biting outdoors
+  - `HB`: proportion of human biting
+- `country`: country where the measurements were taken
+- `site`: name of the site where the measurements were taken
+- `hour`: hour of the day of the measurement, from 4pm to 8am (e.g.
+  `16.00_17.00`)
+- `value`: measured value
+
+For example, all the human activity patterns collected in Kenya:
+
+``` r
+select_idx = activity_patterns$species == "Homo sapiens" &
+    activity_patterns$country == "Kenya"
+Kenya_human_rhythms = activity_patterns[select_idx, ]
+head(Kenya_human_rhythms)
+#>    id      species sampling country      site        hour     value
+#> 17  2 Homo sapiens      IND   Kenya Rachuonyo 16.00_17.00 0.0000000
+#> 18  2 Homo sapiens      IND   Kenya Rachuonyo 17.00_18.00 0.1556667
+#> 19  2 Homo sapiens      IND   Kenya Rachuonyo 18.00_19.00 0.3951833
+#> 20  2 Homo sapiens      IND   Kenya Rachuonyo 19.00_20.00 1.0000000
+#> 21  2 Homo sapiens      IND   Kenya Rachuonyo 20.00_21.00 1.0000000
+#> 22  2 Homo sapiens      IND   Kenya Rachuonyo 21.00_22.00 1.0000000
+```
+
+A pattern can then be selected and displayed, for example the proportion
+of humans indoors in Rachuonyo:
+
+``` r
+Rachuonyo_human_rhythms = Kenya_human_rhythms[Kenya_human_rhythms$id == 2, ]
+labels = substr(unique(Rachuonyo_human_rhythms$hour), 1, 5)
+Rachuonyo_human_rhythms$hour = factor(substr(Rachuonyo_human_rhythms$hour, 1, 5),
+                                      levels = labels)
+ggplot(Rachuonyo_human_rhythms, aes(x = hour, y = value, group = site)) +
+    geom_line(linewidth = 0.5) + theme_bw(base_size = 8) +
+    labs(x = "Time of the day (hh.mm)", y = "Proportion of humans indoors")
+```
+
+![Proportion of humans indoors in Rachuonyo,
+Kenya.](AnophelesModel_files/figure-html/unnamed-chunk-8-1.png)
+
+Proportion of humans indoors in Rachuonyo, Kenya.
+
+Similarly, the biting patterns of *Anopheles gambiae* in Kenya:
+
+``` r
+select_idx = activity_patterns$species == "Anopheles gambiae" &
+    activity_patterns$country == "Kenya"
+Kenya_gambiae_biting = activity_patterns[select_idx, ]
+head(Kenya_gambiae_biting)
+#>      id           species sampling country    site        hour       value
+#> 1025 65 Anopheles gambiae      HBI   Kenya Rarieda 16.00_17.00 0.000000000
+#> 1026 65 Anopheles gambiae      HBI   Kenya Rarieda 17.00_18.00 0.000000000
+#> 1027 65 Anopheles gambiae      HBI   Kenya Rarieda 18.00_19.00 0.005608974
+#> 1028 65 Anopheles gambiae      HBI   Kenya Rarieda 19.00_20.00 0.061698718
+#> 1029 65 Anopheles gambiae      HBI   Kenya Rarieda 20.00_21.00 0.031250000
+#> 1030 65 Anopheles gambiae      HBI   Kenya Rarieda 21.00_22.00 0.080929487
+```
+
+[`list_activity()`](https://swisstph.github.io/AnophelesModel/reference/list_activity.md)
+lists the available patterns of a species and sampling type.
+
+### Intervention parameters
+
+The package includes efficacies of vector control interventions
+estimated from experimental hut trials, with a model of the mosquito
+behaviour in the huts that is consistent with the feeding-cycle model
+(Step 5 shows how to use them):
+
+- `ITN_parameterisations_Champagne2025` (Champagne et al. 2025):
+  insecticide-treated nets (pyrethroid-only, PBO and dual active
+  ingredient nets) from several trials, for new (unwashed) nets and nets
+  washed 20 times, with a per-component insecticide decay derived from
+  the two. Each net and trial has a parameterisation for both model
+  structures (standard and dummy host).
+  [`list_ITN_params()`](https://swisstph.github.io/AnophelesModel/reference/list_ITN_params.md)
+  lists them and
+  [`get_ITN_params()`](https://swisstph.github.io/AnophelesModel/reference/get_ITN_params.md)
+  loads one.
+- `IRS_parameterisations`: indoor residual spraying products, currently
+  those of (Tchicaya et al. 2014), with the efficacies at spraying and a
+  Weibull decay of each effect fitted to the trial.
+  [`list_IRS_params()`](https://swisstph.github.io/AnophelesModel/reference/list_IRS_params.md)
+  lists them and
+  [`get_IRS_params()`](https://swisstph.github.io/AnophelesModel/reference/get_IRS_params.md)
+  loads one.
+
+In both, host-seeking killing is fitted relative to the availability of
+the control arm of the trial; the functions return the absolute value
+used by the model (Step 5).
+
+### Functions querying the package database
+
+The package additionally contains helper functions for listing an
+overview of the different data objects to help the user populate the
+input arguments of the key functions in the general workflow. These are:
+
+- [`list_all_species()`](https://swisstph.github.io/AnophelesModel/reference/list_all_species.md):
+  lists the taxa for which bionomics parameters are provided in the
+  package database, at a given level (`"species"`, `"complex"` or
+  `"genus"`)
+- [`list_activity()`](https://swisstph.github.io/AnophelesModel/reference/list_activity.md):
+  lists the available activity patterns for a species and sampling type,
+  optionally in a given country and site
+- [`list_ITN_params()`](https://swisstph.github.io/AnophelesModel/reference/list_ITN_params.md):
+  lists the available ITN parameterisations (net type and experimental
+  hut trial)
+- [`list_IRS_params()`](https://swisstph.github.io/AnophelesModel/reference/list_IRS_params.md):
+  lists the available IRS parameterisations (product and experimental
+  hut trial)
+
+For example, to list the complexes, the indoor biting patterns of
+*Anopheles funestus* in Kenya, and the available ITN and IRS
+parameterisations:
+
+``` r
+list_all_species(level = "complex")
+#>          species_name   level complex
+#> 1          Albitarsis complex    <NA>
+#> 2           Annularis complex    <NA>
+#> 3        Barbirostris complex    <NA>
+#> 4               Dirus complex    <NA>
+#> 5            Funestus complex    <NA>
+#> 6             Gambiae complex    <NA>
+#> 7            Hyrcanus complex    <NA>
+#> 8             Jamesii complex    <NA>
+#> 9        Leucosphyrus complex    <NA>
+#> 10          Maculatus complex    <NA>
+#> 11               Nili complex    <NA>
+#> 12        Nuneztovari complex    <NA>
+#> 13 Pseudopunctipennis complex    <NA>
+#> 14        Punctulatus complex    <NA>
+#> 15    Quadrimaculatus complex    <NA>
+#> 16          Subpictus complex    <NA>
+#> 17          Sundaicus complex    <NA>
+#>                                         imputed_traits
+#> 1              endophily;HBI_indoor;HBI_outdoor;tau;A0
+#> 2           endophagy;endophily;HBI_indoor;HBI_outdoor
+#> 3       endophagy;endophily;HBI_indoor;HBI_outdoor;tau
+#> 4       endophagy;endophily;HBI_indoor;HBI_outdoor;tau
+#> 5                                                     
+#> 6                                                     
+#> 7       endophagy;endophily;HBI_indoor;HBI_outdoor;tau
+#> 8     endophagy;endophily;HBI_indoor;HBI_outdoor;M;tau
+#> 9  endophagy;endophily;HBI_indoor;HBI_outdoor;M;tau;A0
+#> 10          endophagy;endophily;HBI_indoor;HBI_outdoor
+#> 11                                    endophily;tau;A0
+#> 12   endophagy;endophily;HBI_indoor;HBI_outdoor;tau;A0
+#> 13             endophily;HBI_indoor;HBI_outdoor;tau;A0
+#> 14             endophily;HBI_indoor;HBI_outdoor;tau;A0
+#> 15 endophagy;endophily;HBI_indoor;HBI_outdoor;M;tau;A0
+#> 16       endophagy;endophily;HBI_indoor;HBI_outdoor;A0
+#> 17    endophagy;endophily;HBI_indoor;HBI_outdoor;M;tau
+head(list_activity(species = "Anopheles funestus", sampling = "HBI", country = "Kenya"))
+#>     id            species sampling country  site        hour       value
+#> 545 35 Anopheles funestus      HBI   Kenya Ahero 16.00_17.00 0.000000000
+#> 546 35 Anopheles funestus      HBI   Kenya Ahero 17.00_18.00 0.000000000
+#> 547 35 Anopheles funestus      HBI   Kenya Ahero 18.00_19.00 0.001519241
+#> 548 35 Anopheles funestus      HBI   Kenya Ahero 19.00_20.00 0.003038482
+#> 549 35 Anopheles funestus      HBI   Kenya Ahero 20.00_21.00 0.006076964
+#> 550 35 Anopheles funestus      HBI   Kenya Ahero 21.00_22.00 0.007596205
+head(list_ITN_params())
+#>           netType         EHT                     reference
+#> 1  Interceptor G2     Assenga      Assenga et al., Tanzania
+#> 2     Olyset Plus     Assenga      Assenga et al., Tanzania
+#> 3 Pyrethroid-only     Assenga      Assenga et al., Tanzania
+#> 4  Interceptor G2 Assenga, CI Assenga et al., Côte d'Ivoire
+#> 5     Olyset Plus Assenga, CI Assenga et al., Côte d'Ivoire
+#> 6 Pyrethroid-only Assenga, CI Assenga et al., Côte d'Ivoire
+list_IRS_params()
+#>           product      EHT            reference
+#> 1 ACTELLIC 300 CS Tchicaya Tchicaya et al. 2014
+#> 2      ICON 10 CS Tchicaya Tchicaya et al. 2014
+```
 
 ## Estimating the impact of vector control interventions
 
@@ -193,9 +555,56 @@ custom_host_table = data.frame(
 custom_host_p = def_host_params(host_table = custom_host_table)
 ```
 
+Custom host probabilities must be consistent with the mosquito bionomics
+of Step 1. In (Chitnis, Smith, and Steketee 2008), the parous rate $M$
+is the probability $P_{f}$ that a mosquito survives an entire feeding
+cycle,
+$M = P_{f} = \frac{\sum_{i}P_{A^{i}}P_{B^{i}}P_{C^{i}}P_{D^{i}}P_{E^{i}}}{1 - P_{A}}$,
+where $P_{A}$ is the probability that the mosquito stays in the
+host-seeking stage (i.e. $1 - A_{0}$, with $A_{0}$ the sac rate). This
+relationship gives the probabilities $P_{A^{i}}$ that a mosquito finds a
+host of type $i$, in the absence of interventions, from the human blood
+index $\chi$: for humans ($i = 1$)
+$P_{A^{1}} = \frac{A_{0}M\chi}{P_{B^{1}}P_{C^{1}}\left( \chi P_{D^{1}}P_{E^{1}} + (1 - \chi)P_{D^{2}}P_{E^{2}} \right)}$
+and for animals ($i = 2$, with a relative availability $\zeta_{2} = 1$)
+$P_{A^{2}} = \frac{A_{0}M(1 - \chi)}{P_{B^{2}}P_{C^{2}}\left( \chi P_{D^{1}}P_{E^{1}} + (1 - \chi)P_{D^{2}}P_{E^{2}} \right)}$.
+If the values of $P_{B^{i}}$, $P_{C^{i}}$, $P_{D^{i}}$ and $P_{E^{i}}$
+are too low, these probabilities add up to more than the probability of
+leaving the host-seeking stage, the mosquito death rate becomes
+negative, and
+[`build_model_obj()`](https://swisstph.github.io/AnophelesModel/reference/build_model_obj.md)
+stops with an error:
+
+``` r
+low_host_table = data.frame(
+    host = c("human", "animal"),
+    PBi = c(0.1, 0.11), PCi = c(0.1, 0.1),
+    PDi = c(0.1, 0.1),  PEi = c(0.1, 0.1),
+    Kvi = c(0.12, 0.14)
+)
+tryCatch(
+    build_model_obj(gambiae_vec_p, def_host_params(host_table = low_host_table)),
+    error = function(cond) message("Expected error: ", conditionMessage(cond))
+)
+#> [1] "Using host-specific entomological parameters provided by the user."
+#> Expected error: Simulated mosquito dynamics during the feeding cycle is not reflected by the mosquito bionomics parameters!
+#>         Consider increasing the values for PBi, PCi, PDi, PEi in the def_host_params() function call.
+```
+
+`Kvi` should be 0 for animal hosts for *Plasmodium falciparum*. This
+does not apply in general, e.g. to *Plasmodium knowlesi*; since the
+package is not restricted to *P. falciparum*, the value is left to the
+user.
+
 ### Step 3: Define activity patterns and compute exposure
 
-Use the built-in defaults or select from the database by entry ID:
+The package comes with two built-in sets of activity patterns,
+`"default_Anopheles_gambiae"` (*An. gambiae* in Kenya, with human
+activity measured in Rarieda and Rachuonyo) and
+`"default_Anopheles_albimanus"`. Other patterns can be chosen from the
+database (344 time series) by their entry ID (`id` column of
+`activity_patterns`), or supplied as time series. Use the built-in
+defaults or select from the database by entry ID:
 
 ``` r
 # Built-in default (An. gambiae, Kenya)
@@ -207,8 +616,23 @@ activity_arabiensis = def_activity_patterns(list(
 ))
 ```
 
-Time-series vectors can also be supplied directly as a named list with
-elements `HBI`, `HBO`, `humans_indoors`, `humans_in_bed`.
+Time series can also be supplied directly, as a named list (or data
+frame) with elements `HBI`, `HBO`, `humans_indoors` and `humans_in_bed`,
+one value per hour from 4pm to 8am. For example, for *An. albimanus* in
+Haiti, from (Briët et al. 2019):
+
+``` r
+# Briet et al. 2019, Table S5: biting rhythm of An. albimanus in Dame Marie, Haiti
+HBI = c(0.22, 0.21, 0.22, 0.10, 0.13, 0.17, 0.08, 0.12, 0.03, 0.12, 0.17, 0.18, 0.25)
+HBO = c(0.25, 0.35, 0.37, 0.33, 0.36, 0.32, 0.13, 0.14, 0.09, 0.15, 0.36, 0.23, 0.25)
+# Human activity in Haiti, from Briet et al. 2019 (Knutson et al. 2014)
+humans_in_bed = c(5.628637, 14.084496, 28.558507, 47.761203, 67.502964, 83.202297,
+                  92.736838, 96.734455, 96.637604, 92.983136, 85.264515, 73.021653,
+                  57.079495) / 100
+activity_albimanus = def_activity_patterns(list(
+    HBI = HBI, HBO = HBO, humans_indoors = humans_in_bed, humans_in_bed = humans_in_bed
+))
+```
 
 [`calculate_exposure()`](https://swisstph.github.io/AnophelesModel/reference/calculate_exposure.md)
 decomposes total human exposure into indoor/outdoor components. For
@@ -266,6 +690,14 @@ the vectorial capacity calculation and in the OpenMalaria export:
 
 ### Step 4: Build the model object
 
+Once the vector and host parameters are defined, the model is
+calibrated: the mosquito death rate while host seeking and the
+availability of each host type to mosquitoes are estimated from them, in
+the absence of interventions, as described in (Chitnis, Smith, and
+Steketee 2008). The model uses one host of each type: the reduction of
+the vectorial capacity does not depend on the sizes of the host and
+mosquito populations.
+
 ``` r
 model_p = build_model_obj(gambiae_vec_p, host_p)
 print(model_p$host_params$muvA)    # mosquito death rate while host-seeking
@@ -312,10 +744,8 @@ these decay functions start at 1 and decrease towards 0, so the efficacy
 never exceeds its initial value (the only exception is a negative
 `halflife_insecticide`, see below).
 
-    #> Warning: package 'ggplot2' was built under R version 4.5.3
-
 ![Decay functions (L=365 days, kappa=2 where
-applicable).](AnophelesModel_files/figure-html/unnamed-chunk-11-1.png)
+applicable).](AnophelesModel_files/figure-html/unnamed-chunk-21-1.png)
 
 Decay functions (L=365 days, kappa=2 where applicable).
 
@@ -466,42 +896,87 @@ my_interv_compdecay = build_intervention(
 #> build_intervention: using standard (3-host) model with PrePrandial.
 ```
 
-### Step 6: Calculate impact
+**Built-in IRS parameterisations.**
+[`list_IRS_params()`](https://swisstph.github.io/AnophelesModel/reference/list_IRS_params.md)
+lists the IRS products and experimental hut trials of the IRS database
+(`IRS_parameterisations`, currently those of (Tchicaya et al. 2014)).
+[`get_IRS_params()`](https://swisstph.github.io/AnophelesModel/reference/get_IRS_params.md)
+returns the efficacies at spraying and, for each effect, the Weibull
+decay fitted to the trial (`component_decay`, half-life `L` in days).
+The decay is that of the sprayed product, so there is no attrition
+(`decay_attrition = "none"`). As for ITNs, `mode = "dummy_host"` gives
+host-seeking killing instead of pre-prandial killing (rescaled by the
+control `alpha_0`); in the standard model, the decay of pre-prandial
+killing is derived from the fitted repellency and host-seeking killing:
+
+``` r
+list_IRS_params()
+#>           product      EHT            reference
+#> 1 ACTELLIC 300 CS Tchicaya Tchicaya et al. 2014
+#> 2      ICON 10 CS Tchicaya Tchicaya et al. 2014
+irs_p = get_IRS_params("ACTELLIC 300 CS", "Tchicaya")
+#> IRS parameterisation loaded: ACTELLIC 300 CS (Tchicaya) 
+#> Mode: standard 
+#> Reference: Tchicaya et al. 2014 
+#> Efficacy at spraying:
+#>   Deterrency  PrePrandial PostPrandial 
+#>        0.083        0.448        0.976 
+#> Weibull decay (L half-life in days, kappa shape):
+#>                  L kappa
+#> Deterrency     1.0 2.021
+#> PrePrandial   52.9 1.033
+#> PostPrandial 179.4 1.274
+
+my_irs = build_intervention(
+    efficacy        = irs_p$efficacy,
+    component_decay = irs_p$component_decay,
+    mode            = irs_p$mode,
+    decay_attrition = "none",
+    duration_years = 1, model_p = model_p, name = irs_p$name
+)
+#> build_intervention: using standard (3-host) model with PrePrandial.
+```
+
+### Step 6: Calculate impact on vectorial capacity
 
 Pass the intervention objects to
 [`calculate_impact()`](https://swisstph.github.io/AnophelesModel/reference/calculate_impact.md)
-with the deployment coverages. For an ITN, the protected share of
-exposure is the in-bed exposure from Step 3; the model then uses the
-effective coverage `coverage × exposure`, while results are reported
-against deployment coverage. Several interventions are evaluated in one
-call: combine them with [`c()`](https://rdrr.io/r/base/c.html) (not
+with the deployment coverages and the protected share of exposure from
+Step 3: for an ITN, the in-bed exposure; for IRS, the indoor resting (or
+indoor biting) exposure. The model then uses the effective coverage
+`coverage × exposure`, while results are reported against deployment
+coverage. Several interventions with the same exposure are evaluated in
+one call: combine them with [`c()`](https://rdrr.io/r/base/c.html) (not
 [`list()`](https://rdrr.io/r/base/list.html), since each
 [`build_intervention()`](https://swisstph.github.io/AnophelesModel/reference/build_intervention.md)
-output is already a list). Here, two standard-model ITNs of Step 5
-(dummy-host interventions can be mixed in the same call):
+output is already a list; standard and dummy-host interventions can be
+mixed). Here, the ITN and the IRS of Step 5, each with its own exposure:
 
 ``` r
 coverages = seq(0, 1, by = 0.1)
 
-impacts = calculate_impact(
-    interventions_vec = c(my_interv, my_interv_compdecay),
-    coverage_vec      = coverages,
-    model_p           = model_p,
-    exposure          = exposure$Exposure_Indoor_whileinbed
-)
+impacts = data.table::rbindlist(list(
+    calculate_impact(interventions_vec = my_interv, coverage_vec = coverages,
+                     model_p = model_p, exposure = exposure$Exposure_Indoor_whileinbed),
+    calculate_impact(interventions_vec = my_irs, coverage_vec = coverages,
+                     model_p = model_p, exposure = exposure$indoor_resting)
+), fill = TRUE)
 ```
 
-The result is a table with one row per intervention and coverage: the
-intervention’s position and `name`, its parameters, then `coverage`,
-`exposure`, the average vectorial capacity `avg_vc` and its average
-reduction `avg_impact` over the duration of the intervention:
+The vectorial capacity is computed on each day of the intervention with
+equation 21 of (Chitnis, Smith, and Steketee 2008), and averaged over
+the duration of the intervention. The result is a table with one row per
+intervention and coverage: the intervention’s position and `name`, its
+parameters, then `coverage`, `exposure`, the average vectorial capacity
+`avg_vc` and its average reduction `avg_impact` relative to no
+intervention:
 
 ``` r
 impacts[abs(impacts$coverage - 0.8) < 1e-9, c("name", "coverage", "avg_impact")]
-#>                         name coverage avg_impact
-#>                       <char>    <num>      <num>
-#> 1:  Interceptor G2 (Kibondo)      0.8  0.8322229
-#> 2: ITN (per-component decay)      0.8  0.5422930
+#>                          name coverage avg_impact
+#>                        <char>    <num>      <num>
+#> 1:   Interceptor G2 (Kibondo)      0.8  0.8322229
+#> 2: ACTELLIC 300 CS (Tchicaya)      0.8  0.8484627
 ```
 
 [`plot_impact()`](https://swisstph.github.io/AnophelesModel/reference/plot_impact.md)
@@ -515,10 +990,10 @@ plot_impact(impacts, title = "Anopheles gambiae ss/coluzzii")
 #> • fill : ""
 ```
 
-![Vectorial capacity reduction for two ITNs of Step
-5.](AnophelesModel_files/figure-html/unnamed-chunk-21-1.png)
+![Vectorial capacity reduction for the ITN and the IRS of Step
+5.](AnophelesModel_files/figure-html/unnamed-chunk-32-1.png)
 
-Vectorial capacity reduction for two ITNs of Step 5.
+Vectorial capacity reduction for the ITN and the IRS of Step 5.
 
 With `keep_time = TRUE`,
 [`calculate_impact()`](https://swisstph.github.io/AnophelesModel/reference/calculate_impact.md)
@@ -600,7 +1075,7 @@ plot_impact(results)
 ```
 
 ![Vectorial capacity reduction for three efficacy
-scenarios.](AnophelesModel_files/figure-html/unnamed-chunk-23-1.png)
+scenarios.](AnophelesModel_files/figure-html/unnamed-chunk-34-1.png)
 
 Vectorial capacity reduction for three efficacy scenarios.
 
@@ -712,9 +1187,14 @@ supplied, so all must have the same number of draws. The output gains a
 
 **Vector bionomics.** The database stores posterior means and standard
 deviations (`M.sd`, `A0.sd`, `Chi.sd`, `tau.sd`, …), but draws are not
-generated automatically. Here, 200 independent normal draws of the
-parous and sac rates of *An. gambiae ss/coluzzii*, truncated to (0, 1),
-which ignores correlations between parameters:
+generated automatically. Latin hypercube sampling (Stein 1987) covers
+the range of each parameter evenly with fewer draws than independent
+sampling: the probability range is divided into as many equal intervals
+as draws, one value is drawn in each interval, and the intervals are
+shuffled independently for each parameter. Here, 200 draws of the parous
+and sac rates of *An. gambiae ss/coluzzii* from normal distributions
+with the database means and standard deviations, truncated to (0, 1);
+the correlations between parameters are ignored:
 
 ``` r
 set.seed(42)
@@ -722,9 +1202,11 @@ n_draws  = 200
 base_vec = vec_ent_param[vec_ent_param$species_name == "Anopheles gambiae ss/coluzzii" &
                              vec_ent_param$level == "species", ]
 
+# Latin hypercube sample of a normal distribution: one draw per probability interval
+lhs_normal = function(n, mean, sd) qnorm((sample(n) - runif(n)) / n, mean, sd)
 vec_draws = base_vec[rep(1, n_draws), ]
-vec_draws$M  = pmax(pmin(rnorm(n_draws, base_vec$M,  base_vec$M.sd),  0.999), 0.001)
-vec_draws$A0 = pmax(pmin(rnorm(n_draws, base_vec$A0, base_vec$A0.sd), 0.999), 0.001)
+vec_draws$M  = pmax(pmin(lhs_normal(n_draws, base_vec$M,  base_vec$M.sd),  0.999), 0.001)
+vec_draws$A0 = pmax(pmin(lhs_normal(n_draws, base_vec$A0, base_vec$A0.sd), 0.999), 0.001)
 
 single_scenario = data.frame(
     name="Medium efficacy ITN", deterrency=0.45, preprandial=0.55,
@@ -758,20 +1240,20 @@ head(uncertainty_results)
 #> 6:               2         weibull Anopheles gambiae ss/coluzzii species
 #>    complex imputed_traits         M        M.sd       Chi     Chi.sd HBI_indoor
 #>     <char>         <char>     <num>       <num>     <num>      <num>      <num>
-#> 1: Gambiae      endophily 0.6179252 0.003408961 0.8642215 0.00805288  0.8642215
-#> 2: Gambiae      endophily 0.6179252 0.003408961 0.8642215 0.00805288  0.8642215
-#> 3: Gambiae      endophily 0.6179252 0.003408961 0.8642215 0.00805288  0.8642215
-#> 4: Gambiae      endophily 0.6179252 0.003408961 0.8642215 0.00805288  0.8642215
-#> 5: Gambiae      endophily 0.6179252 0.003408961 0.8642215 0.00805288  0.8642215
-#> 6: Gambiae      endophily 0.6179252 0.003408961 0.8642215 0.00805288  0.8642215
+#> 1: Gambiae      endophily 0.6108813 0.003408961 0.8642215 0.00805288  0.8642215
+#> 2: Gambiae      endophily 0.6108813 0.003408961 0.8642215 0.00805288  0.8642215
+#> 3: Gambiae      endophily 0.6108813 0.003408961 0.8642215 0.00805288  0.8642215
+#> 4: Gambiae      endophily 0.6108813 0.003408961 0.8642215 0.00805288  0.8642215
+#> 5: Gambiae      endophily 0.6108813 0.003408961 0.8642215 0.00805288  0.8642215
+#> 6: Gambiae      endophily 0.6108813 0.003408961 0.8642215 0.00805288  0.8642215
 #>    HBI_indoor.sd HBI_outdoor HBI_outdoor.sd        A0      A0.sd zeta.3    td
 #>            <num>       <num>          <num>     <num>      <num>  <int> <num>
-#> 1:    0.00805288   0.7008052     0.03420376 0.4958833 0.06231277      1  0.33
-#> 2:    0.00805288   0.7008052     0.03420376 0.4958833 0.06231277      1  0.33
-#> 3:    0.00805288   0.7008052     0.03420376 0.4958833 0.06231277      1  0.33
-#> 4:    0.00805288   0.7008052     0.03420376 0.4958833 0.06231277      1  0.33
-#> 5:    0.00805288   0.7008052     0.03420376 0.4958833 0.06231277      1  0.33
-#> 6:    0.00805288   0.7008052     0.03420376 0.4958833 0.06231277      1  0.33
+#> 1:    0.00805288   0.7008052     0.03420376 0.6260783 0.06231277      1  0.33
+#> 2:    0.00805288   0.7008052     0.03420376 0.6260783 0.06231277      1  0.33
+#> 3:    0.00805288   0.7008052     0.03420376 0.6260783 0.06231277      1  0.33
+#> 4:    0.00805288   0.7008052     0.03420376 0.6260783 0.06231277      1  0.33
+#> 5:    0.00805288   0.7008052     0.03420376 0.6260783 0.06231277      1  0.33
+#> 6:    0.00805288   0.7008052     0.03420376 0.6260783 0.06231277      1  0.33
 #>         tau     tau.sd    ts    to endophily endophily.sd endophagy
 #>       <num>      <num> <int> <int>     <num>        <num>     <num>
 #> 1: 1.074949 0.02383553    10     5 0.7258244    0.1163184 0.5605694
@@ -782,19 +1264,19 @@ head(uncertainty_results)
 #> 6: 1.074949 0.02383553    10     5 0.7258244    0.1163184 0.5605694
 #>    endophagy.sd coverage exposure    avg_vc avg_impact  draw
 #>           <num>    <num>    <num>     <num>      <num> <int>
-#> 1:  0.004730246      0.0        1 0.3563954 0.00000000     1
-#> 2:  0.004730246      0.1        1 0.3364269 0.05602913     1
-#> 3:  0.004730246      0.2        1 0.3204454 0.10087116     1
-#> 4:  0.004730246      0.3        1 0.3075969 0.13692227     1
-#> 5:  0.004730246      0.4        1 0.2972146 0.16605370     1
-#> 6:  0.004730246      0.5        1 0.2887761 0.18973105     1
+#> 1:  0.004730246      0.0        1 0.1802291 0.00000000     1
+#> 2:  0.004730246      0.1        1 0.1690312 0.06213166     1
+#> 3:  0.004730246      0.2        1 0.1603181 0.11047608     1
+#> 4:  0.004730246      0.3        1 0.1535023 0.14829329     1
+#> 5:  0.004730246      0.4        1 0.1481351 0.17807335     1
+#> 6:  0.004730246      0.5        1 0.1438736 0.20171840     1
 
 # With draws, plot_impact() shows the median and the 95% interval
 plot_impact(uncertainty_results, title = "200 draws of M and A0")
 ```
 
 ![Uncertainty band (median + 95% interval) across 200 draws of vector
-parameters.](AnophelesModel_files/figure-html/unnamed-chunk-26-1.png)
+parameters.](AnophelesModel_files/figure-html/unnamed-chunk-37-1.png)
 
 Uncertainty band (median + 95% interval) across 200 draws of vector
 parameters.
@@ -862,7 +1344,9 @@ combine multiplicatively, and host-seeking killing of dummy-host
 interventions adds up. The interventions are evaluated over the shorter
 of their two durations. There is no `exposure` argument, because the
 exposures of two interventions overlap (e.g. bites in bed are also
-indoor bites): pass exposure-adjusted coverages if needed.
+indoor bites): pass exposure-adjusted coverages if needed. Here, an ITN
+with custom efficacies and the built-in IRS parameterisation of Step 5
+(ACTELLIC 300 CS):
 
 ``` r
 interv_ITN = build_intervention(
@@ -872,8 +1356,8 @@ interv_ITN = build_intervention(
 )
 #> build_intervention: using standard (3-host) model with PrePrandial.
 interv_IRS = build_intervention(
-    efficacy = c(Deterrency = 0.0, PrePrandial = 0.3, PostPrandial = 0.8),
-    halflife_attrition = 180, shape_attrition = 2, decay_attrition = "weibull",
+    efficacy = irs_p$efficacy, component_decay = irs_p$component_decay,
+    mode = irs_p$mode, decay_attrition = "none",
     duration_years = 1, model_p = model_p, name = "IRS"
 )
 #> build_intervention: using standard (3-host) model with PrePrandial.
@@ -885,8 +1369,29 @@ combined_impact = calculate_combined_impact(
 )
 #> ITN + IRS: assigned coverages 0.04 0.16 0.16 0.64
 cat("Combined VC reduction:", round(combined_impact * 100, 1), "%\n")
-#> Combined VC reduction: 88.1 %
+#> Combined VC reduction: 94 %
 ```
+
+To compare the combination with each intervention alone over coverage
+(both interventions at the same coverage):
+
+``` r
+comb_coverages = seq(0, 1, by = 0.1)
+alone = calculate_impact(c(interv_ITN, interv_IRS), comb_coverages, model_p)
+both = vapply(comb_coverages, function(cov) suppressMessages(calculate_combined_impact(
+    "ITN + IRS", interv_ITN[[1]], interv_IRS[[1]], cov, cov, model_p = model_p)), 0)
+comb_results = rbind(
+    data.frame(name = alone$name, coverage = alone$coverage, avg_impact = alone$avg_impact),
+    data.frame(name = "ITN + IRS", coverage = comb_coverages, avg_impact = both))
+plot_impact(comb_results)
+#> Ignoring unknown labels:
+#> • fill : ""
+```
+
+![Impact of an ITN, IRS and their combination on the vectorial
+capacity.](AnophelesModel_files/figure-html/unnamed-chunk-42-1.png)
+
+Impact of an ITN, IRS and their combination on the vectorial capacity.
 
 ## Export to OpenMalaria
 
@@ -958,8 +1463,9 @@ separately in the `scaledAnnualEIR` attribute of `<entomology>` (a
 number or a placeholder such as `"@EIR@"`). The share of a species is
 its relative abundance weighted by its sporozoite rate, computed by
 [`eir_shares()`](https://swisstph.github.io/AnophelesModel/reference/eir_shares.md)
-(both are setting-specific; the values below are illustrative). The
-contributions are either:
+(both are setting-specific; below, the sporozoite rates are those of
+(Kweyamba et al. 2025) and the relative abundances are illustrative).
+The contributions are either:
 
 - **fixed:** pass the species shares as `species_shares`, and the
   contributions are written as numbers;
@@ -974,6 +1480,7 @@ Fixed contributions:
 ``` r
 library(AnophelesModel)
 
+# Sporozoite rates from Kweyamba et al. (2025)
 spz = c("Anopheles gambiae ss/coluzzii" = 0.114, "Anopheles funestus" = 0.235)
 mix = eir_shares(c("Anopheles gambiae ss/coluzzii" = 0.7, "Anopheles funestus" = 0.3), spz)
 mix
@@ -1063,9 +1570,13 @@ optionally insecticide decay), with no model or duration: the export
 builds the intervention with the entomology of the scenario, over the
 right period. It takes a built-in parameterisation from
 [`get_ITN_params()`](https://swisstph.github.io/AnophelesModel/reference/get_ITN_params.md)
+or
+[`get_IRS_params()`](https://swisstph.github.io/AnophelesModel/reference/get_IRS_params.md)
 (see
 [`list_ITN_params()`](https://swisstph.github.io/AnophelesModel/reference/list_ITN_params.md)
-for the available nets and trials), or custom efficacies:
+and
+[`list_IRS_params()`](https://swisstph.github.io/AnophelesModel/reference/list_IRS_params.md)
+for the available products and trials), or custom efficacies:
 
 ``` r
 # Built-in: Interceptor G2, Kibondo hut trial, standard model
@@ -1075,6 +1586,10 @@ ig2 = om_vector_control(get_ITN_params("Interceptor G2", "Kibondo", verbose = FA
 custom = om_vector_control(c(Deterrency = 0.4, PrePrandial = 0.5, PostPrandial = 0.3),
                            halflife_attrition = 2 * 365, shape_attrition = 2,
                            name = "Custom ITN")
+# Built-in IRS: ACTELLIC 300 CS, Tchicaya hut trial; the decays are those of
+# the sprayed product (no attrition)
+actellic = om_vector_control(get_IRS_params("ACTELLIC 300 CS", "Tchicaya", verbose = FALSE),
+                             decay_attrition = "none")
 ```
 
 **Campaign schedules.**
@@ -1101,12 +1616,27 @@ om_campaigns("2015-01-25", "2018-01-25", every = "1 year",
 [`define_OM_vector_control()`](https://swisstph.github.io/AnophelesModel/reference/define_OM_vector_control.md)
 writes the definition of the intervention and
 [`deploy_OM_vector_control()`](https://swisstph.github.io/AnophelesModel/reference/deploy_OM_vector_control.md)
-its deployment, with the same `name` and a schedule:
+its deployment, with the same `name` and a schedule. The type of the
+intervention is given at the definition, with `intervention_type`:
+`"ITN"` (the default) or `"IRS"`. It decides which mosquito populations
+the effects reach (see **Exposure** below): the specification from
+[`om_vector_control()`](https://swisstph.github.io/AnophelesModel/reference/om_vector_control.md)
+does not record it, so an IRS must be defined with
+`intervention_type = "IRS"` (the same argument exists in
+[`get_OM_xml()`](https://swisstph.github.io/AnophelesModel/reference/get_OM_xml.md)
+and
+[`get_OM_GVI_snippet()`](https://swisstph.github.io/AnophelesModel/reference/get_OM_GVI_snippet.md)):
 
 ``` r
 baseList = define_OM_vector_control(baseList, ig2, intervention_type = "ITN", name = "IG2")
 schedule = om_campaigns(dates = c("2021-01-01", "2024-01-01"), coverage = c(0.8, 0.6))
 baseList = deploy_OM_vector_control(baseList, "IG2", schedule)
+
+# IRS: yearly spraying before the rainy season
+baseList = define_OM_vector_control(baseList, actellic, intervention_type = "IRS",
+                                    name = "Actellic")
+baseList = deploy_OM_vector_control(baseList, "Actellic",
+                                    om_campaigns("2021-05-01", "2024-05-01", coverage = 0.7))
 ```
 
 - **Effects.** Deterrency, pre-prandial and post-prandial killing become
@@ -1117,39 +1647,33 @@ baseList = deploy_OM_vector_control(baseList, "IG2", schedule)
   [`om_vector_control()`](https://swisstph.github.io/AnophelesModel/reference/om_vector_control.md)).
   When all decays are identical, the effects are written as a single
   component.
-- **Exposure.** The effects act on the mosquito populations exposed in
-  bed (ITN) or resting indoors (IRS), see `shares` above (all bites
-  without activity patterns, with a warning).
+- **Exposure.** Depending on `intervention_type`, the effects act on the
+  mosquito populations exposed in bed (ITN) or resting indoors (IRS;
+  biting indoors with `irs_exposure = "indoor_biting"` in
+  [`get_OM_ento_snippet()`](https://swisstph.github.io/AnophelesModel/reference/get_OM_ento_snippet.md)),
+  see `shares` above (all bites without activity patterns, with a
+  warning).
 - **Same people.** The deployment holds all the components of the
   intervention, so that all effects reach the same people.
+
+The decay functions are those of OpenMalaria (see the [description in
+the OpenMalaria
+wiki](https://github.com/SwissTPH/openmalaria/wiki/ModelDecayFunctions)).
 
 Deployments restricted to age groups, and continuous deployment
 (e.g. EPI), are described in [Age-specific
 deployments](#age-specific-deployments) below.
 
-**What has been checked in OpenMalaria.** The export was run in
-OpenMalaria through openMalariaUtilities and its entomological outputs
-checked (each effect on its own parameter, in the populations it should
-reach, decays, campaigns):
-
-- OpenMalaria 44: standard ITNs deployed by campaigns (also refresh on
-  redeployment and baseline EIR);
-- OpenMalaria 49: standard ITNs (same effects as in 44), dummy-host nets
-  (below), a list of nets with placeholder decays (identical to the nets
-  defined separately), IRS (both IRS exposure definitions),
-  age-restricted, cumulative and continuous deployments.
-
 The plain-text route
 ([`get_OM_xml()`](https://swisstph.github.io/AnophelesModel/reference/get_OM_xml.md))
-writes the same XML as the openMalariaUtilities route. Sub-population
-deployments have not been run in OpenMalaria.
+writes the same XML as the openMalariaUtilities route.
 
-**Dummy-host nets.** The GVI has deterrency and post-prandial killing
-only. Host-seeking killing, which the GVI cannot represent, is written
-as it is in the model, a dummy host on which every mosquito that finds
-it dies: for each campaign, an OpenMalaria non-human host
-(`<name>_dummy_<k>`, added at the campaign date), whose availability
-relative to an adult human is the coverage ×
+**Dummy-host nets.** (requires OpenMalaria schema 49) The GVI has
+deterrency and post-prandial killing only. Host-seeking killing, which
+the GVI cannot represent, is written as it is in the model, a dummy host
+on which every mosquito that finds it dies: for each campaign, an
+OpenMalaria non-human host (`<name>_dummy_<k>`, added at the campaign
+date), whose availability relative to an adult human is the coverage ×
 `KillingDuringHostSeekingAbsolute` / human availability, and decays as
 the GVI effects do: attrition × insecticide decay of host-seeking
 killing, exact when it is a single OpenMalaria decay, otherwise the
@@ -1170,13 +1694,6 @@ host-seeking killing is therefore stronger in OpenMalaria than in the
 package, by the ratio of adult to mean human availability (1.35 in the
 scenario checked, with a Tanzanian demography). This choice may be
 revisited.
-
-Increasing decays need **OpenMalaria schema 46 or later** (checked with
-49): set `OMVersion = 49L` in the `baseList` (or `schema = 49` in
-[`get_OM_xml()`](https://swisstph.github.io/AnophelesModel/reference/get_OM_xml.md));
-from schema 49, the entomology is written without `propInfected` /
-`propInfectious`, which 49 removed. Standard nets work with both 44 and
-49.
 
 The dummy hosts are written by
 [`deploy_OM_vector_control()`](https://swisstph.github.io/AnophelesModel/reference/deploy_OM_vector_control.md),
@@ -1462,17 +1979,51 @@ Jean Frantz Lemoine, Joseph Frederic, and Thomas A Smith. 2019. “Models
 of Effectiveness of Interventions Against Malaria Transmitted by
 Anopheles Albimanus.” *Malaria Journal* 18 (1): 263.
 
-Champagne, Clara et al. 2025. “Parameterisation of Vector Control
-Interventions for Entomological Models of Malaria Transmission.” *In
-Preparation*.
+Champagne, Clara, Jeanne Lemant, Alphonce Assenga, Ummi A. Kibondo, Ruth
+G. Lekundayo, Emmanuel Mbuba, Jason Moore, et al. 2025. “Cascades of
+Effectiveness of Next-Generation Insecticide-Treated Nets Against
+Malaria, from Entomological Trials to Real-Life Conditions.” *Nature
+Communications* 16: 11162. <https://doi.org/10.1038/s41467-025-66130-y>.
 
 Chitnis, Nakul, Thomas Smith, and Richard Steketee. 2008. “A
 Mathematical Model for the Dynamics of Malaria in Mosquitoes Feeding on
 a Heterogeneous Host Population.” *Journal of Biological Dynamics* 2
 (3): 259–85. <https://doi.org/10.1080/17513750701769857>.
 
+Kweyamba, Prisca A., Lorenz M. Hofer, Ummi A. Kibondo, Rehema Y. Mwanga,
+Rajabu M. Sayi, Fatuma Matwewe, Dickson W. Lwetoijera, Mgeni M. Tambwe,
+and Sarah J. Moore. 2025. “Contrasting Vector Competence of Three Main
+East African Anopheles Malaria Vector Mosquitoes for Plasmodium
+falciparum.” *Scientific Reports* 15: 2286.
+<https://doi.org/10.1038/s41598-025-86409-w>.
+
+Lemant, Jeanne, Aurélien Tarroux, Thomas A. Smith, Barnabas Zogo, Monica
+Golumbeanu, Olukayode G. Odufuwa, Seth Irish, Sarah J. Moore, Emilie
+Pothin, and Clara Champagne. 2026. “Estimating Mosquito Bionomics
+Parameters with a Hierarchical Bayesian Model.” *Current Research in
+Parasitology & Vector-Borne Diseases* 10: 100411.
+<https://doi.org/10.1016/j.crpvbd.2026.100411>.
+
 Sherrard-Smith, Ellie, Janetta E. Skarp, Andrew D. Beale, Christen
 Fornadel, Laura C. Norris, Sarah J. Moore, Selam Mihreteab, et al. 2019.
 “Mosquito Feeding Behavior and How It Influences Residual Malaria
 Transmission Across Africa.” *Proceedings of the National Academy of
 Sciences* 116 (30): 15086–95. <https://doi.org/10.1073/pnas.1820646116>.
+
+Smith, Thomas, Gerry F Killeen, Nicolas Maire, Amanda Ross, Louis
+Molineaux, Fabrizio Tediosi, Guy Hutton, Jurg Utzinger, Klaus Dietz, and
+Marcel Tanner. 2006. “Mathematical Modeling of the Impact of Malaria
+Vaccines on the Clinical Epidemiology and Natural History of Plasmodium
+Falciparum Malaria: Overview.” *The American Journal of Tropical
+Medicine and Hygiene* 75 (2_suppl): 1–10.
+
+Stein, Michael. 1987. “Large Sample Properties of Simulations Using
+Latin Hypercube Sampling.” *Technometrics* 29 (2): 143–51.
+
+Tchicaya, Emile S, Christian Nsanzabana, Thomas A Smith, Jennifer Donzé,
+Maiti Laserna de Hipsl, Yao Tano, Pie Müller, Olivier JT Briët, Jürg
+Utzinger, and Benjamin G Koudou. 2014. “Micro-Encapsulated
+Pirimiphos-Methyl Shows High Insecticidal Efficacy and Long Residual
+Activity Against Pyrethroid-Resistant Malaria Vectors in Central Côte
+d’Ivoire.” *Malaria Journal* 13: 332.
+<https://doi.org/10.1186/1475-2875-13-332>.

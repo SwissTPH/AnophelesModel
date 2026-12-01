@@ -79,8 +79,10 @@ are as in <code><a href="build_intervention.html">build_intervention</a></code>.
 <dl><dt id="arg-efficacy">efficacy<a class="anchor" aria-label="anchor" href="#arg-efficacy"></a></dt>
 <dd><p>Named efficacies (<code>Deterrency</code>, <code>PrePrandial</code>,
 <code>PostPrandial</code>, <code>KillingDuringHostSeekingAbsolute</code>), or the
-output of <code><a href="get_ITN_params.html">get_ITN_params</a></code>, whose efficacy, insecticide
-decay, model structure and name are used (unless given here).</p></dd>
+output of <code><a href="get_ITN_params.html">get_ITN_params</a></code> or <code><a href="get_IRS_params.html">get_IRS_params</a></code>,
+whose efficacy, insecticide decay (<code>halflife_insecticide</code> or
+<code>component_decay</code>), model structure and name are used (unless given
+here). For IRS, add <code>decay_attrition = "none"</code>.</p></dd>
 
 
 <dt id="arg-halflife-attrition-shape-attrition-decay-attrition">halflife_attrition, shape_attrition, decay_attrition<a class="anchor" aria-label="anchor" href="#arg-halflife-attrition-shape-attrition-decay-attrition"></a></dt>

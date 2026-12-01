@@ -1163,8 +1163,10 @@ om_dummy_messages = function(h, caller) {
 #'
 #' @param efficacy Named efficacies (\code{Deterrency}, \code{PrePrandial},
 #'   \code{PostPrandial}, \code{KillingDuringHostSeekingAbsolute}), or the
-#'   output of \code{\link{get_ITN_params}}, whose efficacy, insecticide
-#'   decay, model structure and name are used (unless given here).
+#'   output of \code{\link{get_ITN_params}} or \code{\link{get_IRS_params}},
+#'   whose efficacy, insecticide decay (\code{halflife_insecticide} or
+#'   \code{component_decay}), model structure and name are used (unless given
+#'   here). For IRS, add \code{decay_attrition = "none"}.
 #' @param halflife_attrition,shape_attrition,decay_attrition Attrition decay,
 #'   as in \code{build_intervention()} (\code{halflife_attrition} in days).
 #' @param halflife_insecticide,component_decay,insecticide_decay
@@ -1200,10 +1202,11 @@ om_vector_control = function(efficacy, halflife_attrition = NULL,
                              halflife_insecticide = NULL, component_decay = NULL,
                              insecticide_decay = TRUE, mode = NULL, name = NULL,
                              fit_years = NULL) {
-    if (is.list(efficacy) && !is.null(efficacy$efficacy)) {   # get_ITN_params()
+    if (is.list(efficacy) && !is.null(efficacy$efficacy)) {   # get_ITN/IRS_params()
         p = efficacy
         efficacy = p$efficacy
         if (is.null(halflife_insecticide)) halflife_insecticide = p$halflife_insecticide
+        if (is.null(component_decay)) component_decay = p$component_decay
         if (is.null(mode)) mode = p$mode
         if (is.null(name)) name = p$name
     }

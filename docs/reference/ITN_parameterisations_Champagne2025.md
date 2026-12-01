@@ -65,7 +65,11 @@ ITN efficacy parameters from experimental hut trials.
 
 ## References
 
-Champagne et al. (2025) — in preparation.
+Champagne, C., Lemant, J., Assenga, A., et al. (2025). Cascades of
+effectiveness of next-generation insecticide-treated nets against
+malaria, from entomological trials to real-life conditions. *Nature
+Communications*, 16, 11162.
+[doi:10.1038/s41467-025-66130-y](https://doi.org/10.1038/s41467-025-66130-y)
 
 ## Author
 

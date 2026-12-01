@@ -396,6 +396,19 @@ databases, but the intervention framework and API were rewritten and are
   `fit` column: a trial fitted in several parts (Sovegnon) has one
   control per fit, and host-seeking killing is rescaled by the control
   of the net’s own fit.
+- [`get_IRS_params()`](https://swisstph.github.io/AnophelesModel/reference/get_IRS_params.md)
+  /
+  [`list_IRS_params()`](https://swisstph.github.io/AnophelesModel/reference/list_IRS_params.md)
+  load IRS efficacies at spraying and their Weibull decays (half-life in
+  days, shape \>= 1) fitted to experimental hut trials
+  (`IRS_parameterisations`, currently Tchicaya et al. 2014), for
+  `build_intervention(component_decay = , decay_attrition = "none")` or
+  [`om_vector_control()`](https://swisstph.github.io/AnophelesModel/reference/om_vector_control.md),
+  in both model structures (host-seeking killing rescaled by the control
+  `alpha_0`). The decay of pre-prandial killing, not fitted, is derived
+  from the hut model.
+  [`om_vector_control()`](https://swisstph.github.io/AnophelesModel/reference/om_vector_control.md)
+  also takes the `component_decay` of such a list.
 - **Dummy-host model**: host-seeking killing
   (`KillingDuringHostSeekingAbsolute`) adds a fourth host type whose
   availability is the **absolute** killing rate (in the units of the

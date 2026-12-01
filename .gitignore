@@ -15,3 +15,5 @@ bbl
 .Rapp.history
 vignettes/*.htm
 vignettes/*_files/
+# Full IRS fit table: only the Tchicaya rows are public (fitted_parameters_IRS_Tchicaya.csv)
+/data-raw/fitted_parameters_IRS.csv

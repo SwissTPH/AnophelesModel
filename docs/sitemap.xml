@@ -23,6 +23,7 @@
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/def_vector_params.html</loc></url>
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/deploy_OM_vector_control.html</loc></url>
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/eir_shares.html</loc></url>
+<url><loc>https://swisstph.github.io/AnophelesModel/reference/get_IRS_params.html</loc></url>
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/get_ITN_params.html</loc></url>
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/get_OM_ento_snippet.html</loc></url>
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/get_OM_GVI_snippet.html</loc></url>
@@ -30,9 +31,11 @@
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/host_ent_param.html</loc></url>
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/index.html</loc></url>
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/init_baseline_intervention.html</loc></url>
+<url><loc>https://swisstph.github.io/AnophelesModel/reference/IRS_parameterisations.html</loc></url>
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/ITN_parameterisations_Champagne2025.html</loc></url>
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/list_activity.html</loc></url>
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/list_all_species.html</loc></url>
+<url><loc>https://swisstph.github.io/AnophelesModel/reference/list_IRS_params.html</loc></url>
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/list_ITN_params.html</loc></url>
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/om_campaigns.html</loc></url>
 <url><loc>https://swisstph.github.io/AnophelesModel/reference/om_continuous.html</loc></url>

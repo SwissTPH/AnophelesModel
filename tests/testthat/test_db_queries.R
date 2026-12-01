@@ -139,3 +139,102 @@ test_that("the rescaled host-seeking killing decays over the trial's own aging t
                  3 / (1 - (h$Washed * a0[["Washed"]]) / (h$Unwashed * a0[["Unwashed"]])),
                  tolerance = 1e-10)
 })
+
+########################################
+# Tests for get_IRS_params()
+########################################
+irs_db  = IRS_parameterisations
+irs_row = function(product, par) irs_db[irs_db$product == product & irs_db$EHT == "Tchicaya" &
+                                            irs_db$parameter == par, ]
+weib = function(t, L, k) exp(-(t / L)^k * log(2))
+
+test_that("the IRS dataset holds Tchicaya only, a Weibull decay per effect, k >= 1", {
+    expect_setequal(unique(irs_db$reference), "Tchicaya et al. 2014")
+    prod = irs_db[irs_db$product != "control", ]
+    expect_true(all(table(prod$product) == 4L))
+    expect_true(all(is.finite(prod$L) & prod$L > 0))
+    expect_true(all(prod$k >= 1))
+    expect_equal(prod$decay_source == "derived", prod$parameter == "Preprandialkilling")
+    expect_equal(sort(irs_db$parameter[irs_db$product == "control"]), c("alpha_0", "mu_0"))
+})
+
+test_that("get_IRS_params returns the stored values and Weibull decays", {
+    p = get_IRS_params("ACTELLIC 300 CS", "Tchicaya", verbose = FALSE)
+    expect_named(p$efficacy, c("Deterrency", "PrePrandial", "PostPrandial"))
+    expect_named(p$component_decay, names(p$efficacy))
+    expect_equal(p$mode, "standard")
+    expect_null(p$alpha_0)
+    expect_equal(p$efficacy[["PostPrandial"]], irs_row("ACTELLIC 300 CS", "Postprandialkilling")$map)
+    expect_equal(p$component_decay$Deterrency,
+                 list(decay = "weibull", L = irs_row("ACTELLIC 300 CS", "Repellent")$L,
+                      kappa = irs_row("ACTELLIC 300 CS", "Repellent")$k))
+})
+
+test_that("IRS host-seeking killing is rescaled by alpha_0, its decay unchanged", {
+    hsk = irs_row("ICON 10 CS", "KillingDuringHostSeekingRelative")
+    a0  = irs_row("control", "alpha_0")$map
+    p = get_IRS_params("ICON 10 CS", "Tchicaya", mode = "dummy_host", verbose = FALSE)
+    expect_named(p$efficacy, c("Deterrency", "KillingDuringHostSeekingAbsolute", "PostPrandial"))
+    expect_equal(p$alpha_0, a0)
+    expect_equal(p$efficacy[["KillingDuringHostSeekingAbsolute"]], hsk$map * a0)
+    expect_equal(p$component_decay$KillingDuringHostSeekingAbsolute$L, hsk$L)
+    expect_equal(p$component_decay$KillingDuringHostSeekingAbsolute$kappa, hsk$k)
+
+    r = get_IRS_params("ICON 10 CS", "Tchicaya", mode = "dummy_host", rescale_hsk = FALSE,
+                       verbose = FALSE)
+    expect_null(r$alpha_0)
+    expect_equal(r$efficacy[["KillingDuringHostSeekingRelative"]], hsk$map)
+    expect_error(build_intervention(r$efficacy, decay_attrition = "none", mode = "dummy_host",
+                                    duration_years = 1, model_p = build_model_obj(
+                                        def_vector_params(), def_host_params())),
+                 "KillingDuringHostSeekingRelative not accepted")
+})
+
+test_that("the derived pre-prandial decay follows the hut model of the fits", {
+    # Pre-prandial killing = 1 - Pf / Pf_control, Pf the probability of feeding
+    # in the hut, from the decaying repellency and host-seeking killing
+    p_fed = function(alpha, mu) (1 - exp(-alpha - mu)) * alpha / (alpha + mu)
+    a0 = irs_row("control", "alpha_0")$map
+    m0 = irs_row("control", "mu_0")$map
+    days = 0:364
+    for (product in c("ACTELLIC 300 CS", "ICON 10 CS")) {
+        rep = irs_row(product, "Repellent")
+        hsk = irs_row(product, "KillingDuringHostSeekingRelative")
+        pre = 1 - p_fed((1 - rep$map * weib(days, rep$L, rep$k)) * a0,
+                        m0 + hsk$map * weib(days, hsk$L, hsk$k) * a0) / p_fed(a0, m0)
+        stored = irs_row(product, "Preprandialkilling")
+        expect_lt(sqrt(mean((weib(days, stored$L, stored$k) - pre / pre[1])^2)), 0.03)
+    }
+})
+
+test_that("list_IRS_params lists pairs usable by get_IRS_params in both modes", {
+    irs = list_IRS_params()
+    expect_named(irs, c("product", "EHT", "reference"))
+    expect_false("control" %in% irs$product)
+    for (i in seq_len(nrow(irs))) for (mode in c("standard", "dummy_host"))
+        expect_no_error(get_IRS_params(irs$product[i], irs$EHT[i], mode = mode, verbose = FALSE))
+    expect_error(get_IRS_params("Unknown", "Tchicaya", verbose = FALSE), "not found")
+    expect_error(get_IRS_params("ICON 10 CS", "Unknown", verbose = FALSE), "not found for product")
+})
+
+test_that("IRS decays reach the model and the OpenMalaria export unchanged", {
+    p = get_IRS_params("ACTELLIC 300 CS", "Tchicaya", verbose = FALSE)
+    model_p = build_model_obj(def_vector_params(verbose = FALSE), def_host_params(verbose = FALSE))
+    irs = suppressMessages(build_intervention(
+        p$efficacy, decay_attrition = "none", component_decay = p$component_decay,
+        mode = p$mode, duration_years = 1, model_p = model_p))
+    t = 0:364
+    post = irs_row("ACTELLIC 300 CS", "Postprandialkilling")
+    expect_equal(irs[[1]]$effects$PCi[, 1] / model_p$host_params$PCi[1],
+                 1 - post$map * weib(t, post$L, post$k), tolerance = 1e-10)
+
+    spec = suppressMessages(om_vector_control(p, decay_attrition = "none"))
+    expect_identical(spec$component_decay, p$component_decay)
+    om = suppressMessages(get_OM_ento_snippet("Anopheles gambiae ss/coluzzii",
+                                              activity = def_activity_patterns()))
+    gvi = suppressMessages(get_OM_GVI_snippet(irs, om, "IRS"))[[1]]
+    dec = gvi$postprandialKillingEffect$decay
+    expect_equal(dec[["function"]], "weibull")
+    expect_equal(as.numeric(dec$L) * 365, post$L, tolerance = 1e-5)
+    expect_equal(as.numeric(dec$k), post$k, tolerance = 1e-5)
+})

@@ -51,9 +51,10 @@ vector-specific entomological parameters
 \description{
 Bionomic parameterisations for 57 \emph{Anopheles} species,
 17 complexes and the genus, from the AnophelesBionomics package
-(\url{https://github.com/SwissTPH/AnophelesBionomics}; "Estimating mosquito
-bionomics parameters with a hierarchical Bayesian model", Current Research
-in Parasitology & Vector-Borne Diseases, 2026). Each parameter is estimated
+(\url{https://github.com/SwissTPH/AnophelesBionomics}; Lemant et al.,
+"Estimating mosquito bionomics parameters with a hierarchical Bayesian
+model", Current Research in Parasitology & Vector-Borne Diseases, 10,
+100411, 2026, \doi{10.1016/j.crpvbd.2026.100411}). Each parameter is estimated
 with a hierarchical Bayesian model (genus, complex, species) from published
 field data; the values are posterior means and standard deviations.
 

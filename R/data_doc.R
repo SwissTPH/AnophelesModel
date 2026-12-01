@@ -1,9 +1,10 @@
 #' @title Vector-specific estimated entomological parameters
 #' @description Bionomic parameterisations for 57 \emph{Anopheles} species,
 #' 17 complexes and the genus, from the AnophelesBionomics package
-#' (\url{https://github.com/SwissTPH/AnophelesBionomics}; "Estimating mosquito
-#' bionomics parameters with a hierarchical Bayesian model", Current Research
-#' in Parasitology & Vector-Borne Diseases, 2026). Each parameter is estimated
+#' (\url{https://github.com/SwissTPH/AnophelesBionomics}; Lemant et al.,
+#' "Estimating mosquito bionomics parameters with a hierarchical Bayesian
+#' model", Current Research in Parasitology & Vector-Borne Diseases, 10,
+#' 100411, 2026, \doi{10.1016/j.crpvbd.2026.100411}). Each parameter is estimated
 #' with a hierarchical Bayesian model (genus, complex, species) from published
 #' field data; the values are posterior means and standard deviations.
 #'
@@ -193,7 +194,11 @@
 #'
 #' @author Clara Champagne, \email{clara.champagne@swisstph.ch}
 #'
-#' @references Champagne et al. (2025) — in preparation.
+#' @references Champagne, C., Lemant, J., Assenga, A., et al. (2025).
+#' Cascades of effectiveness of next-generation insecticide-treated nets
+#' against malaria, from entomological trials to real-life conditions.
+#' \emph{Nature Communications}, 16, 11162.
+#' \doi{10.1038/s41467-025-66130-y}
 #'
 #' @examples
 #' head(ITN_parameterisations_Champagne2025)
@@ -202,3 +207,62 @@
 #' @return ITN efficacy parameters from experimental hut trials.
 #'
 "ITN_parameterisations_Champagne2025"
+
+
+#########IRS_parameterisations############
+#' @title IRS efficacy parameters from experimental hut trials
+#'
+#' @description Initial efficacies (at spraying) and Weibull decays of IRS
+#' products, fitted to experimental hut trial (EHT) data (maximum a
+#' posteriori estimates, with 95\% credible intervals). Currently the
+#' products of Tchicaya et al. (2014).
+#'
+#' The hut model of the fits is that of the ITN fits
+#' (\code{\link{ITN_parameterisations_Champagne2025}}), with a Weibull decay
+#' \eqn{g(t) = \exp(-(t / L)^k \log 2)} of each fitted effect (\eqn{L}
+#' half-life in days, \eqn{k} constrained to \eqn{\ge 1}, i.e. no faster
+#' than exponential): availability \eqn{(1 - \mathrm{Repellent}\, g(t))
+#' \alpha_0}, host-seeking death rate \eqn{\mu_0 +
+#' \mathrm{KillingDuringHostSeekingRelative}\, g(t)\, \alpha_0} and
+#' post-prandial killing \eqn{\mathrm{Postprandialkilling}\, g(t)}.
+#'
+#' Pre-prandial killing (standard model) is not fitted but derived, as the
+#' reduction of the probability of feeding in the hut. Its decay
+#' (\code{decay_source = "derived"}) is recomputed from the fitted repellency
+#' and host-seeking killing over one year and approximated by a Weibull
+#' (\eqn{k \ge 1}); its initial value is the fits' estimate.
+#'
+#' Use \code{\link{get_IRS_params}} to load a product into a format ready for
+#' \code{\link{build_intervention}} or \code{\link{om_vector_control}}.
+#'
+#' @format A data frame with columns:
+#' \itemize{
+#'   \item \code{product}: IRS product (\code{"control"} for the control arm).
+#'   \item \code{EHT}: experimental hut trial identifier.
+#'   \item \code{reference}: citation for the underlying EHT data.
+#'   \item \code{parameter}: \code{Repellent}, \code{Preprandialkilling},
+#'     \code{Postprandialkilling}, \code{KillingDuringHostSeekingRelative}
+#'     (relative to \code{alpha_0}), and for the control arm \code{alpha_0}
+#'     (availability) and \code{mu_0} (host-seeking death rate).
+#'   \item \code{map}, \code{mean}, \code{q2.5}, \code{q97.5}: initial value
+#'     (maximum a posteriori, posterior mean, 95\% credible interval).
+#'   \item \code{L}, \code{L_q2.5}, \code{L_q97.5}: half-life of the Weibull
+#'     decay (days; maximum a posteriori and 95\% credible interval).
+#'   \item \code{k}, \code{k_q2.5}, \code{k_q97.5}: shape of the Weibull decay.
+#'   \item \code{decay_source}: \code{"fitted"}, or \code{"derived"} for
+#'     pre-prandial killing (no credible interval).
+#' }
+#'
+#' @references Tchicaya, E. S., Nsanzabana, C., Smith, T. A., et al. (2014).
+#' Micro-encapsulated pirimiphos-methyl shows high insecticidal efficacy and
+#' long residual activity against pyrethroid-resistant malaria vectors in
+#' central Côte d'Ivoire. \emph{Malaria Journal}, 13, 332.
+#' \doi{10.1186/1475-2875-13-332}
+#'
+#' @examples
+#' IRS_parameterisations
+#' list_IRS_params()
+#'
+#' @return IRS efficacy parameters from experimental hut trials.
+#'
+"IRS_parameterisations"

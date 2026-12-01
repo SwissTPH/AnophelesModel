@@ -32,5 +32,5 @@
 # name in code (ggplot2 columns are referenced with .data$)
 utils::globalVariables(c(
     "vec_ent_param", "host_ent_param", "activity_patterns",
-    "ITN_parameterisations_Champagne2025"
+    "ITN_parameterisations_Champagne2025", "IRS_parameterisations"
 ))

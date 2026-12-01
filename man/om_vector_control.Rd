@@ -20,8 +20,10 @@ om_vector_control(
 \arguments{
 \item{efficacy}{Named efficacies (\code{Deterrency}, \code{PrePrandial},
 \code{PostPrandial}, \code{KillingDuringHostSeekingAbsolute}), or the
-output of \code{\link{get_ITN_params}}, whose efficacy, insecticide
-decay, model structure and name are used (unless given here).}
+output of \code{\link{get_ITN_params}} or \code{\link{get_IRS_params}},
+whose efficacy, insecticide decay (\code{halflife_insecticide} or
+\code{component_decay}), model structure and name are used (unless given
+here). For IRS, add \code{decay_attrition = "none"}.}
 
 \item{halflife_attrition, shape_attrition, decay_attrition}{Attrition decay,
 as in \code{build_intervention()} (\code{halflife_attrition} in days).}

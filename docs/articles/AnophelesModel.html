@@ -53,9 +53,11 @@
 
       <h1>AnophelesModel Documentation</h1>
                         <h4 data-toc-skip class="author">Monica
-Golumbeanu, Clara Champagne</h4>
+Golumbeanu, Olivier Briët, Clara Champagne, Jeanne Lemant, Barnabas
+Zogo, Maximilian Gerhards, Marianne Sinka, Nakul Chitnis, Melissa Penny,
+Emilie Pothin, Thomas Smith</h4>
             
-            <h4 data-toc-skip class="date">2026-11-25</h4>
+            <h4 data-toc-skip class="date">2026-12-01</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/SwissTPH/AnophelesModel/blob/HEAD/vignettes/AnophelesModel.Rmd" class="external-link"><code>vignettes/AnophelesModel.Rmd</code></a></small>
       <div class="d-none name"><code>AnophelesModel.Rmd</code></div>
@@ -73,19 +75,83 @@ p.caption {
 <div class="section level2">
 <h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>The <code>AnophelesModel</code> package parameterises a model of the
-mosquito feeding cycle <span class="citation">(Chitnis, Smith, and
-Steketee 2008)</span> using mosquito bionomics, human activity patterns,
-and user-supplied intervention efficacy parameters. It estimates the
-species-specific impact of vector control interventions on vectorial
-capacity and can generate parameterisations for OpenMalaria. Version 2
-is a refactoring of version 1 and is not backward compatible (see
-<code>NEWS.md</code> for the differences).</p>
-<p>The five feeding-cycle stages are: <strong>Host seeking → Host found
-(P<sub>Ai</sub>) → Fed (P<sub>Bi</sub>) → Resting (P<sub>Ci</sub>) →
-Ovipositing (P<sub>Di</sub>) → back to Host seeking
-(P<sub>Ei</sub>)</strong>.</p>
-<p>The typical analysis follows these steps:</p>
+<p>The <code>AnophelesModel</code> package can be used to parameterize a
+model of the mosquito feeding cycle using data about mosquito bionomics
+(entomological characteristics) and biting patterns, as well as human
+activity and intervention effects. The different types of data have been
+extracted from field studies and experimental hut trials and are
+included in the package. The model infers the species-specific impact of
+various vector control interventions on the vectorial capacity. The
+package can be used to compare the impact of interventions for different
+mosquito species and to generate parameterizations for the entomological
+and vector control components of more complex models of malaria
+transmission dynamics. Version 2 is a refactoring of version 1 and is
+not backward compatible with it (see <code>NEWS.md</code> for the
+differences).</p>
+<p>The <code>AnophelesModel</code> package is based on a state
+transition model of the feeding dynamics of a mosquito population biting
+a population of hosts defined in <span class="citation">(Chitnis, Smith,
+and Steketee 2008)</span>. The model consists of a system of three
+difference equations describing the dynamics in the numbers of
+not-infected, infected, and infective mosquitoes, respectively. The
+transitions between the individual steps of the cycle for a host
+<em>i</em> are modeled through probabilities and summarized as
+follows:</p>
+<div class="float">
+<img src="../reference/figures/Fig1.png" style="width:90.0%" alt="Figure 1: Overview of the AnophelesModel R package and its components. The package integrates various types of input data (first panel) to parameterize an existing model of the mosquito feeding cycle (middle panel, schematic adapted from (Chitnis, Smith, and Steketee 2008)). This model represents the feeding cycle states with letters A through E and transition probabilities P_{A^i} – P_{E^i} between consecutive states for a host of type i (human, animal hosts). The dotted grey arrows indicate that mosquitoes can die at each stage. Blue lightning symbols indicate the transition probabilities affected by vector control interventions; in this version of the package, interventions act on P_{A^i} (deterrency, host-seeking killing), P_{B^i} (pre-prandial killing) and P_{C^i} (post-prandial killing)."><div class="figcaption">
+<strong>Figure 1: Overview of the
+<code>AnophelesModel</code> R package and its components.</strong> The
+package integrates various types of input data (first panel) to
+parameterize an existing model of the mosquito feeding cycle (middle
+panel, schematic adapted from <span class="citation">(Chitnis, Smith,
+and Steketee 2008)</span>). This model represents the feeding cycle
+states with letters A through E and transition probabilities
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><msup><mi>A</mi><mi>i</mi></msup></msub><annotation encoding="application/x-tex">P_{A^i}</annotation></semantics></math>
+–
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><msup><mi>E</mi><mi>i</mi></msup></msub><annotation encoding="application/x-tex">P_{E^i}</annotation></semantics></math>
+between consecutive states for a host of type i (human, animal hosts).
+The dotted grey arrows indicate that mosquitoes can die at each stage.
+Blue lightning symbols indicate the transition probabilities affected by
+vector control interventions; in this version of the package,
+interventions act on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><msup><mi>A</mi><mi>i</mi></msup></msub><annotation encoding="application/x-tex">P_{A^i}</annotation></semantics></math>
+(deterrency, host-seeking killing),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><msup><mi>B</mi><mi>i</mi></msup></msub><annotation encoding="application/x-tex">P_{B^i}</annotation></semantics></math>
+(pre-prandial killing) and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><msup><mi>C</mi><mi>i</mi></msup></msub><annotation encoding="application/x-tex">P_{C^i}</annotation></semantics></math>
+(post-prandial killing).</div>
+</div>
+<p>These probabilities (represented by the arrows in the diagram above)
+are in turn affected by mosquito ecology, human behavior and
+interventions as described in the following sections of this
+vignette.</p>
+<p>This documentation provides information about the various use-cases
+of the package with examples. First, it gives an overview of the general
+analysis workflow. Next, it presents the contents of the package
+database and its data objects. Finally, it provides more detailed
+example use cases of the package functions. These examples include how
+to parameterize the embedded entomological model and evaluate the impact
+of various vector control interventions for different mosquito species
+and geographical locations, for many scenarios with uncertainty and for
+combinations of two interventions. In addition, examples are shown about
+how to produce formatted inputs for downstream analyses with the <a href="https://github.com/SwissTPH/openmalaria/wiki" class="external-link">OpenMalaria</a>
+<span class="citation">(Smith et al. 2006)</span> individual-based model
+of malaria transmission dynamics.</p>
+</div>
+<div class="section level2">
+<h2 id="general-workflow">General workflow<a class="anchor" aria-label="anchor" href="#general-workflow"></a>
+</h2>
+<p>The main analysis steps for parameterizing the model of the mosquito
+feeding cycle <span class="citation">(Chitnis, Smith, and Steketee
+2008)</span> and estimating the reduction of the vectorial capacity for
+various vector control interventions are summarized in the diagram
+below, alongside the corresponding functions:</p>
+<pre><code><span><span class="co">#&gt; Warning: package 'ggplot2' was built under R version 4.5.3</span></span></code></pre>
+<div class="figure">
+<img src="AnophelesModel_files/figure-html/unnamed-chunk-1-1.png" class="r-plt" alt="Analysis steps and functions." width="672"><p class="caption">
+Analysis steps and functions.
+</p>
+</div>
 <ol style="list-style-type: decimal">
 <li>
 <code><a href="../reference/def_vector_params.html">def_vector_params()</a></code>, <code><a href="../reference/def_host_params.html">def_host_params()</a></code> and
@@ -94,7 +160,8 @@ Ovipositing (P<sub>Di</sub>) → back to Host seeking
 <li><code><a href="../reference/build_model_obj.html">build_model_obj()</a></code></li>
 <li>
 <code><a href="../reference/build_intervention.html">build_intervention()</a></code> (or <code><a href="../reference/get_ITN_params.html">get_ITN_params()</a></code>
-for published ITN parameterisations)</li>
+/ <code><a href="../reference/get_IRS_params.html">get_IRS_params()</a></code> for published ITN and IRS
+parameterisations)</li>
 <li>
 <code><a href="../reference/calculate_impact.html">calculate_impact()</a></code>, or <code><a href="../reference/run_interventions.html">run_interventions()</a></code>
 for many scenarios and uncertainty draws</li>
@@ -104,24 +171,120 @@ for many scenarios and uncertainty draws</li>
 <div class="section level2">
 <h2 id="package-database">Package database<a class="anchor" aria-label="anchor" href="#package-database"></a>
 </h2>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<p>The package includes a comprehensive, curated database describing
+mosquito, human and intervention characteristics extracted after
+processing publicly available field data and organized into multiple
+data objects. Precisely, these objects include entomological (or
+bionomics) parameters characterizing various <em>Anopheles</em> species,
+their transitions in the mosquito feeding cycle, activity cycles of
+humans and mosquitoes, as well as parameters estimated from experimental
+hut studies describing the effects of various interventions. These
+parameters are used together within the entomological model included in
+the package to estimate the impact of interventions on the vectorial
+capacity. All the data objects are directly accessible to the user after
+loading the <code>AnophelesModel</code> package:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/SwissTPH/AnophelesModel" class="external-link">AnophelesModel</a></span><span class="op">)</span></span></code></pre></div>
-<p><strong>Host parameters</strong> (<code>host_ent_param</code>):
-species-independent transition probabilities (<code>PBi</code>,
-<code>PCi</code>, <code>PDi</code>, <code>PEi</code>, <code>Kvi</code>)
-for human and animal hosts in the absence of interventions.</p>
-<p><strong>Mosquito bionomics</strong> (<code>vec_ent_param</code>):
+<div class="section level3">
+<h3 id="host-specific-entomological-parameters">Host-specific entomological parameters<a class="anchor" aria-label="anchor" href="#host-specific-entomological-parameters"></a>
+</h3>
+<p>The model considers three types of hosts (denoted with subscript
+<em>i</em>): humans protected by an intervention, unprotected humans and
+animal hosts; the dummy-host model adds a fourth, representing killing
+during host seeking (see Step 5). Each type of host has its own
+transition probabilities between the stages of the feeding cycle
+(e.g. nets affect the probability that a mosquito feeds on a protected
+human). The object <code>host_ent_param</code> contains, in the absence
+of interventions, for human and animal hosts, the probabilities that a
+mosquito completes the consecutive stages of the feeding cycle in one
+night, conditional on having reached each stage:</p>
+<ul>
+<li>
+<code>PBi</code>: probability that a mosquito bites the host</li>
+<li>
+<code>PCi</code>: probability that a mosquito finds a resting place
+after biting</li>
+<li>
+<code>PDi</code>: probability that a mosquito survives the resting
+phase</li>
+<li>
+<code>PEi</code>: probability that a mosquito lays eggs and returns
+to host seeking</li>
+<li>
+<code>Kvi</code>: proportion of susceptible mosquitoes that become
+infected after biting</li>
+</ul>
+<p>The values, proposed by <span class="citation">(Chitnis, Smith, and
+Steketee 2008)</span> and <span class="citation">(Briët et al.
+2019)</span>, are the same for the three species of the table (<em>An.
+gambiae</em>, <em>An. funestus</em>, <em>An. arabiensis</em>), and
+<code><a href="../reference/def_host_params.html">def_host_params()</a></code> uses them for any taxon:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">host_ent_param</span></span>
+<span><span class="co">#&gt;           species_name   host  PBi  PCi  PDi  PEi  Kvi</span></span>
+<span><span class="co">#&gt; 1    Anopheles gambiae  human 0.95 0.95 0.99 0.88 0.03</span></span>
+<span><span class="co">#&gt; 2    Anopheles gambiae animal 0.95 0.95 0.99 0.88 0.00</span></span>
+<span><span class="co">#&gt; 3   Anopheles funestus  human 0.95 0.95 0.99 0.88 0.03</span></span>
+<span><span class="co">#&gt; 4   Anopheles funestus animal 0.95 0.95 0.99 0.88 0.00</span></span>
+<span><span class="co">#&gt; 5 Anopheles arabiensis  human 0.95 0.95 0.99 0.88 0.03</span></span>
+<span><span class="co">#&gt; 6 Anopheles arabiensis animal 0.95 0.95 0.99 0.88 0.00</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="mosquito-bionomics">Mosquito bionomics<a class="anchor" aria-label="anchor" href="#mosquito-bionomics"></a>
+</h3>
+<p>The object <code>vec_ent_param</code> contains bionomics
 parameterisations for 57 <em>Anopheles</em> species, 17 complexes and
 the genus, from the <a href="https://github.com/SwissTPH/AnophelesBionomics" class="external-link">AnophelesBionomics</a>
-package, which estimates each parameter with a hierarchical Bayesian
-model (genus, complex, species) from published field data. Taxa are
-identified by their name <strong>and</strong> level
-(<code>species</code>, <code>complex</code>, <code>genus</code>);
-<code>imputed_traits</code> lists the parameters for which a taxon has
-no data of its own (values from its complex or the genus). The resting
-duration <code>tau</code> is estimated from the ratio of fed to gravid
-females in resting collections.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+package <span class="citation">(Lemant et al. 2026)</span>. Each
+parameter is estimated with a hierarchical Bayesian model accounting for
+the taxonomy of the <em>Anopheles</em> genus (genus, complex, species)
+and informed by published field data; the values are posterior means and
+standard deviations. The parameters, with the notations of <span class="citation">(Chitnis, Smith, and Steketee 2008)</span>, are:</p>
+<ul>
+<li>
+<code>species_name</code>: name of the taxon, and
+<code>level</code>: <code>"species"</code>, <code>"complex"</code> or
+<code>"genus"</code>; <code>complex</code>: parent complex of a
+species</li>
+<li>
+<code>imputed_traits</code>: parameters for which the taxon has no
+data of its own (values from its complex or the genus)</li>
+<li>
+<code>M</code>, <code>M.sd</code>: parous rate (proportion of
+host-seeking mosquitoes that have laid eggs at least once)</li>
+<li>
+<code>Chi</code>, <code>Chi.sd</code>: human blood index used by the
+model (proportion of blood meals taken on humans), by default the indoor
+human blood index</li>
+<li>
+<code>HBI_indoor</code>, <code>HBI_outdoor</code> (and their
+<code>.sd</code>): indoor and outdoor human blood indices</li>
+<li>
+<code>A0</code>, <code>A0.sd</code>: sac rate (proportion of
+mosquitoes that laid eggs the same day)</li>
+<li>
+<code>zeta.3</code>: relative availability of different non-human
+hosts (fixed to 1)</li>
+<li>
+<code>td</code>: proportion of a day that a mosquito actively seeks
+a host (fixed to 0.33)</li>
+<li>
+<code>tau</code>, <code>tau.sd</code>: resting duration (days), the
+time required for a mosquito that has encountered a host to return to
+host seeking, estimated from the ratio of fed to gravid females in
+resting collections</li>
+<li>
+<code>ts</code>: duration of the extrinsic incubation period (time
+required for sporozoites to develop in mosquitoes; fixed to 10 days),
+and <code>to</code>: oocyst development time (fixed to 5 days)</li>
+<li>
+<code>endophily</code>, <code>endophily.sd</code>: proportion of
+indoor resting mosquitoes</li>
+<li>
+<code>endophagy</code>, <code>endophagy.sd</code>: proportion of
+indoor feeding mosquitoes</li>
+</ul>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">vec_ent_param</span><span class="op">)</span></span>
 <span><span class="co">#&gt;             species_name   level    complex</span></span>
 <span><span class="co">#&gt; 1             Albitarsis complex       &lt;NA&gt;</span></span>
@@ -157,18 +320,243 @@ females in resting collections.</p>
 <span><span class="co">#&gt; 3   0.29730378 0.4030836   0.13087295</span></span>
 <span><span class="co">#&gt; 4   0.14655722 0.4822035   0.05195917</span></span>
 <span><span class="co">#&gt; 5   0.01946437 0.2274075   0.01333692</span></span>
-<span><span class="co">#&gt; 6   0.29730378 0.4554501   0.06381631</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/list_all_species.html">list_all_species</a></span><span class="op">(</span>level <span class="op">=</span> <span class="st">"complex"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   species_name   level complex                                 imputed_traits</span></span>
-<span><span class="co">#&gt; 1   Albitarsis complex    &lt;NA&gt;        endophily;HBI_indoor;HBI_outdoor;tau;A0</span></span>
-<span><span class="co">#&gt; 2    Annularis complex    &lt;NA&gt;     endophagy;endophily;HBI_indoor;HBI_outdoor</span></span>
-<span><span class="co">#&gt; 3 Barbirostris complex    &lt;NA&gt; endophagy;endophily;HBI_indoor;HBI_outdoor;tau</span></span>
-<span><span class="co">#&gt; 4        Dirus complex    &lt;NA&gt; endophagy;endophily;HBI_indoor;HBI_outdoor;tau</span></span>
-<span><span class="co">#&gt; 5     Funestus complex    &lt;NA&gt;                                               </span></span>
-<span><span class="co">#&gt; 6      Gambiae complex    &lt;NA&gt;</span></span></code></pre></div>
-<p><strong>Activity patterns</strong> (<code>activity_patterns</code>):
-mosquito biting rhythms and human sleeping activity <span class="citation">(Sherrard-Smith et al. 2019; Briët et al. 2019)</span>.
-Query with <code><a href="../reference/list_activity.html">list_activity()</a></code>.</p>
+<span><span class="co">#&gt; 6   0.29730378 0.4554501   0.06381631</span></span></code></pre></div>
+<p>For example, the parameters of <em>Anopheles albimanus</em>:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">vec_ent_param</span><span class="op">[</span><span class="va">vec_ent_param</span><span class="op">$</span><span class="va">species_name</span> <span class="op">==</span> <span class="st">"Anopheles albimanus"</span>, <span class="op">]</span></span>
+<span><span class="co">#&gt;          species_name   level complex   imputed_traits         M      M.sd</span></span>
+<span><span class="co">#&gt; 5 Anopheles albimanus species    &lt;NA&gt; HBI_indoor;M;tau 0.5621623 0.1119596</span></span>
+<span><span class="co">#&gt;         Chi   Chi.sd HBI_indoor HBI_indoor.sd HBI_outdoor HBI_outdoor.sd</span></span>
+<span><span class="co">#&gt; 5 0.7862996 0.199351  0.7862996      0.199351   0.3204423     0.07581368</span></span>
+<span><span class="co">#&gt;          A0      A0.sd zeta.3   td      tau   tau.sd ts to endophily</span></span>
+<span><span class="co">#&gt; 5 0.4051511 0.01293158      1 0.33 2.032249 1.016027 10  5 0.0891974</span></span>
+<span><span class="co">#&gt;   endophily.sd endophagy endophagy.sd</span></span>
+<span><span class="co">#&gt; 5   0.01946437 0.2274075   0.01333692</span></span></code></pre></div>
+<p>Taxa are identified by their name <strong>and</strong> their level:
+the database has parameters for individual species, but also for
+complexes regrouping several species, named by their label. For example,
+<code>"Gambiae"</code> at level <code>"complex"</code> is the Gambiae
+complex, which includes <em>An. arabiensis</em>, <em>An. gambiae
+s.s.</em> and <em>An. coluzzii</em> (merged as
+<code>"Anopheles gambiae ss/coluzzii"</code>), <em>An. melas</em>,
+<em>An. merus</em>, and mosquitoes identified only to the complex. The
+parameters of a species and of its complex therefore differ:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">vec_ent_param</span><span class="op">[</span><span class="va">vec_ent_param</span><span class="op">$</span><span class="va">species_name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Anopheles gambiae ss/coluzzii"</span>, <span class="st">"Gambiae"</span><span class="op">)</span>,</span>
+<span>              <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"species_name"</span>, <span class="st">"level"</span>, <span class="st">"M"</span>, <span class="st">"Chi"</span>, <span class="st">"A0"</span>, <span class="st">"tau"</span>, <span class="st">"endophily"</span>, <span class="st">"endophagy"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;                     species_name   level         M       Chi        A0      tau</span></span>
+<span><span class="co">#&gt; 33 Anopheles gambiae ss/coluzzii species 0.6132517 0.8642215 0.6205667 1.074949</span></span>
+<span><span class="co">#&gt; 64                       Gambiae complex 0.6029922 0.8037915 0.5589991 1.501915</span></span>
+<span><span class="co">#&gt;    endophily endophagy</span></span>
+<span><span class="co">#&gt; 33 0.7258244 0.5605694</span></span>
+<span><span class="co">#&gt; 64 0.7258244 0.5436387</span></span>
+<span><span class="co"># Species of the Gambiae complex</span></span>
+<span><span class="va">vec_ent_param</span><span class="op">[</span><span class="va">vec_ent_param</span><span class="op">$</span><span class="va">complex</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="st">"Gambiae"</span>, <span class="st">"species_name"</span><span class="op">]</span></span>
+<span><span class="co">#&gt; [1] "Anopheles arabiensis"          "Anopheles gambiae ss/coluzzii"</span></span>
+<span><span class="co">#&gt; [3] "Anopheles melas"               "Anopheles merus"</span></span></code></pre></div>
+<p><code><a href="../reference/list_all_species.html">list_all_species()</a></code> lists the taxa of a level, e.g.
+<code>list_all_species(level = "complex")</code>.</p>
+</div>
+<div class="section level3">
+<h3 id="human-and-mosquito-activity-patterns">Human and mosquito activity patterns<a class="anchor" aria-label="anchor" href="#human-and-mosquito-activity-patterns"></a>
+</h3>
+<p>The table <code>activity_patterns</code> contains mosquito biting
+patterns and human sleeping activity, extracted from <span class="citation">(Sherrard-Smith et al. 2019)</span> and <span class="citation">(Briët et al. 2019)</span> (344 time series). Each
+entry has the following attributes:</p>
+<ul>
+<li>
+<code>id</code>: entry ID</li>
+<li>
+<code>species</code>: <code>"Homo sapiens"</code> for human
+activity, or the name of a mosquito species
+(e.g. <code>"Anopheles gambiae"</code>) for mosquito biting
+patterns</li>
+<li>
+<code>sampling</code>: one of
+<ul>
+<li>
+<code>IND</code>: proportion of humans indoors</li>
+<li>
+<code>BED</code>: proportion of humans in bed</li>
+<li>
+<code>HBI</code>: proportion of human biting indoors</li>
+<li>
+<code>HBO</code>: proportion of human biting outdoors</li>
+<li>
+<code>ABO</code>: proportion of animal biting outdoors</li>
+<li>
+<code>HB</code>: proportion of human biting</li>
+</ul>
+</li>
+<li>
+<code>country</code>: country where the measurements were taken</li>
+<li>
+<code>site</code>: name of the site where the measurements were
+taken</li>
+<li>
+<code>hour</code>: hour of the day of the measurement, from 4pm to
+8am (e.g. <code>16.00_17.00</code>)</li>
+<li>
+<code>value</code>: measured value</li>
+</ul>
+<p>For example, all the human activity patterns collected in Kenya:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">select_idx</span> <span class="op">=</span> <span class="va">activity_patterns</span><span class="op">$</span><span class="va">species</span> <span class="op">==</span> <span class="st">"Homo sapiens"</span> <span class="op">&amp;</span></span>
+<span>    <span class="va">activity_patterns</span><span class="op">$</span><span class="va">country</span> <span class="op">==</span> <span class="st">"Kenya"</span></span>
+<span><span class="va">Kenya_human_rhythms</span> <span class="op">=</span> <span class="va">activity_patterns</span><span class="op">[</span><span class="va">select_idx</span>, <span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">Kenya_human_rhythms</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    id      species sampling country      site        hour     value</span></span>
+<span><span class="co">#&gt; 17  2 Homo sapiens      IND   Kenya Rachuonyo 16.00_17.00 0.0000000</span></span>
+<span><span class="co">#&gt; 18  2 Homo sapiens      IND   Kenya Rachuonyo 17.00_18.00 0.1556667</span></span>
+<span><span class="co">#&gt; 19  2 Homo sapiens      IND   Kenya Rachuonyo 18.00_19.00 0.3951833</span></span>
+<span><span class="co">#&gt; 20  2 Homo sapiens      IND   Kenya Rachuonyo 19.00_20.00 1.0000000</span></span>
+<span><span class="co">#&gt; 21  2 Homo sapiens      IND   Kenya Rachuonyo 20.00_21.00 1.0000000</span></span>
+<span><span class="co">#&gt; 22  2 Homo sapiens      IND   Kenya Rachuonyo 21.00_22.00 1.0000000</span></span></code></pre></div>
+<p>A pattern can then be selected and displayed, for example the
+proportion of humans indoors in Rachuonyo:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">Rachuonyo_human_rhythms</span> <span class="op">=</span> <span class="va">Kenya_human_rhythms</span><span class="op">[</span><span class="va">Kenya_human_rhythms</span><span class="op">$</span><span class="va">id</span> <span class="op">==</span> <span class="fl">2</span>, <span class="op">]</span></span>
+<span><span class="va">labels</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">Rachuonyo_human_rhythms</span><span class="op">$</span><span class="va">hour</span><span class="op">)</span>, <span class="fl">1</span>, <span class="fl">5</span><span class="op">)</span></span>
+<span><span class="va">Rachuonyo_human_rhythms</span><span class="op">$</span><span class="va">hour</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr</a></span><span class="op">(</span><span class="va">Rachuonyo_human_rhythms</span><span class="op">$</span><span class="va">hour</span>, <span class="fl">1</span>, <span class="fl">5</span><span class="op">)</span>,</span>
+<span>                                      levels <span class="op">=</span> <span class="va">labels</span><span class="op">)</span></span>
+<span><span class="fu">ggplot</span><span class="op">(</span><span class="va">Rachuonyo_human_rhythms</span>, <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">hour</span>, y <span class="op">=</span> <span class="va">value</span>, group <span class="op">=</span> <span class="va">site</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu">geom_line</span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span> <span class="fu">theme_bw</span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu">labs</span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Time of the day (hh.mm)"</span>, y <span class="op">=</span> <span class="st">"Proportion of humans indoors"</span><span class="op">)</span></span></code></pre></div>
+<div class="figure">
+<img src="AnophelesModel_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="Proportion of humans indoors in Rachuonyo, Kenya." width="900"><p class="caption">
+Proportion of humans indoors in Rachuonyo, Kenya.
+</p>
+</div>
+<p>Similarly, the biting patterns of <em>Anopheles gambiae</em> in
+Kenya:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">select_idx</span> <span class="op">=</span> <span class="va">activity_patterns</span><span class="op">$</span><span class="va">species</span> <span class="op">==</span> <span class="st">"Anopheles gambiae"</span> <span class="op">&amp;</span></span>
+<span>    <span class="va">activity_patterns</span><span class="op">$</span><span class="va">country</span> <span class="op">==</span> <span class="st">"Kenya"</span></span>
+<span><span class="va">Kenya_gambiae_biting</span> <span class="op">=</span> <span class="va">activity_patterns</span><span class="op">[</span><span class="va">select_idx</span>, <span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">Kenya_gambiae_biting</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      id           species sampling country    site        hour       value</span></span>
+<span><span class="co">#&gt; 1025 65 Anopheles gambiae      HBI   Kenya Rarieda 16.00_17.00 0.000000000</span></span>
+<span><span class="co">#&gt; 1026 65 Anopheles gambiae      HBI   Kenya Rarieda 17.00_18.00 0.000000000</span></span>
+<span><span class="co">#&gt; 1027 65 Anopheles gambiae      HBI   Kenya Rarieda 18.00_19.00 0.005608974</span></span>
+<span><span class="co">#&gt; 1028 65 Anopheles gambiae      HBI   Kenya Rarieda 19.00_20.00 0.061698718</span></span>
+<span><span class="co">#&gt; 1029 65 Anopheles gambiae      HBI   Kenya Rarieda 20.00_21.00 0.031250000</span></span>
+<span><span class="co">#&gt; 1030 65 Anopheles gambiae      HBI   Kenya Rarieda 21.00_22.00 0.080929487</span></span></code></pre></div>
+<p><code><a href="../reference/list_activity.html">list_activity()</a></code> lists the available patterns of a
+species and sampling type.</p>
+</div>
+<div class="section level3">
+<h3 id="intervention-parameters">Intervention parameters<a class="anchor" aria-label="anchor" href="#intervention-parameters"></a>
+</h3>
+<p>The package includes efficacies of vector control interventions
+estimated from experimental hut trials, with a model of the mosquito
+behaviour in the huts that is consistent with the feeding-cycle model
+(Step 5 shows how to use them):</p>
+<ul>
+<li>
+<code>ITN_parameterisations_Champagne2025</code> <span class="citation">(Champagne et al. 2025)</span>: insecticide-treated
+nets (pyrethroid-only, PBO and dual active ingredient nets) from several
+trials, for new (unwashed) nets and nets washed 20 times, with a
+per-component insecticide decay derived from the two. Each net and trial
+has a parameterisation for both model structures (standard and dummy
+host). <code><a href="../reference/list_ITN_params.html">list_ITN_params()</a></code> lists them and
+<code><a href="../reference/get_ITN_params.html">get_ITN_params()</a></code> loads one.</li>
+<li>
+<code>IRS_parameterisations</code>: indoor residual spraying
+products, currently those of <span class="citation">(Tchicaya et al.
+2014)</span>, with the efficacies at spraying and a Weibull decay of
+each effect fitted to the trial. <code><a href="../reference/list_IRS_params.html">list_IRS_params()</a></code> lists
+them and <code><a href="../reference/get_IRS_params.html">get_IRS_params()</a></code> loads one.</li>
+</ul>
+<p>In both, host-seeking killing is fitted relative to the availability
+of the control arm of the trial; the functions return the absolute value
+used by the model (Step 5).</p>
+</div>
+<div class="section level3">
+<h3 id="functions-querying-the-package-database">Functions querying the package database<a class="anchor" aria-label="anchor" href="#functions-querying-the-package-database"></a>
+</h3>
+<p>The package additionally contains helper functions for listing an
+overview of the different data objects to help the user populate the
+input arguments of the key functions in the general workflow. These
+are:</p>
+<ul>
+<li>
+<code><a href="../reference/list_all_species.html">list_all_species()</a></code>: lists the taxa for which bionomics
+parameters are provided in the package database, at a given level
+(<code>"species"</code>, <code>"complex"</code> or
+<code>"genus"</code>)</li>
+<li>
+<code><a href="../reference/list_activity.html">list_activity()</a></code>: lists the available activity patterns
+for a species and sampling type, optionally in a given country and
+site</li>
+<li>
+<code><a href="../reference/list_ITN_params.html">list_ITN_params()</a></code>: lists the available ITN
+parameterisations (net type and experimental hut trial)</li>
+<li>
+<code><a href="../reference/list_IRS_params.html">list_IRS_params()</a></code>: lists the available IRS
+parameterisations (product and experimental hut trial)</li>
+</ul>
+<p>For example, to list the complexes, the indoor biting patterns of
+<em>Anopheles funestus</em> in Kenya, and the available ITN and IRS
+parameterisations:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/list_all_species.html">list_all_species</a></span><span class="op">(</span>level <span class="op">=</span> <span class="st">"complex"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;          species_name   level complex</span></span>
+<span><span class="co">#&gt; 1          Albitarsis complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 2           Annularis complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 3        Barbirostris complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 4               Dirus complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 5            Funestus complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 6             Gambiae complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 7            Hyrcanus complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 8             Jamesii complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 9        Leucosphyrus complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 10          Maculatus complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 11               Nili complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 12        Nuneztovari complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 13 Pseudopunctipennis complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 14        Punctulatus complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 15    Quadrimaculatus complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 16          Subpictus complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 17          Sundaicus complex    &lt;NA&gt;</span></span>
+<span><span class="co">#&gt;                                         imputed_traits</span></span>
+<span><span class="co">#&gt; 1              endophily;HBI_indoor;HBI_outdoor;tau;A0</span></span>
+<span><span class="co">#&gt; 2           endophagy;endophily;HBI_indoor;HBI_outdoor</span></span>
+<span><span class="co">#&gt; 3       endophagy;endophily;HBI_indoor;HBI_outdoor;tau</span></span>
+<span><span class="co">#&gt; 4       endophagy;endophily;HBI_indoor;HBI_outdoor;tau</span></span>
+<span><span class="co">#&gt; 5                                                     </span></span>
+<span><span class="co">#&gt; 6                                                     </span></span>
+<span><span class="co">#&gt; 7       endophagy;endophily;HBI_indoor;HBI_outdoor;tau</span></span>
+<span><span class="co">#&gt; 8     endophagy;endophily;HBI_indoor;HBI_outdoor;M;tau</span></span>
+<span><span class="co">#&gt; 9  endophagy;endophily;HBI_indoor;HBI_outdoor;M;tau;A0</span></span>
+<span><span class="co">#&gt; 10          endophagy;endophily;HBI_indoor;HBI_outdoor</span></span>
+<span><span class="co">#&gt; 11                                    endophily;tau;A0</span></span>
+<span><span class="co">#&gt; 12   endophagy;endophily;HBI_indoor;HBI_outdoor;tau;A0</span></span>
+<span><span class="co">#&gt; 13             endophily;HBI_indoor;HBI_outdoor;tau;A0</span></span>
+<span><span class="co">#&gt; 14             endophily;HBI_indoor;HBI_outdoor;tau;A0</span></span>
+<span><span class="co">#&gt; 15 endophagy;endophily;HBI_indoor;HBI_outdoor;M;tau;A0</span></span>
+<span><span class="co">#&gt; 16       endophagy;endophily;HBI_indoor;HBI_outdoor;A0</span></span>
+<span><span class="co">#&gt; 17    endophagy;endophily;HBI_indoor;HBI_outdoor;M;tau</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/list_activity.html">list_activity</a></span><span class="op">(</span>species <span class="op">=</span> <span class="st">"Anopheles funestus"</span>, sampling <span class="op">=</span> <span class="st">"HBI"</span>, country <span class="op">=</span> <span class="st">"Kenya"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;     id            species sampling country  site        hour       value</span></span>
+<span><span class="co">#&gt; 545 35 Anopheles funestus      HBI   Kenya Ahero 16.00_17.00 0.000000000</span></span>
+<span><span class="co">#&gt; 546 35 Anopheles funestus      HBI   Kenya Ahero 17.00_18.00 0.000000000</span></span>
+<span><span class="co">#&gt; 547 35 Anopheles funestus      HBI   Kenya Ahero 18.00_19.00 0.001519241</span></span>
+<span><span class="co">#&gt; 548 35 Anopheles funestus      HBI   Kenya Ahero 19.00_20.00 0.003038482</span></span>
+<span><span class="co">#&gt; 549 35 Anopheles funestus      HBI   Kenya Ahero 20.00_21.00 0.006076964</span></span>
+<span><span class="co">#&gt; 550 35 Anopheles funestus      HBI   Kenya Ahero 21.00_22.00 0.007596205</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/list_ITN_params.html">list_ITN_params</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;           netType         EHT                     reference</span></span>
+<span><span class="co">#&gt; 1  Interceptor G2     Assenga      Assenga et al., Tanzania</span></span>
+<span><span class="co">#&gt; 2     Olyset Plus     Assenga      Assenga et al., Tanzania</span></span>
+<span><span class="co">#&gt; 3 Pyrethroid-only     Assenga      Assenga et al., Tanzania</span></span>
+<span><span class="co">#&gt; 4  Interceptor G2 Assenga, CI Assenga et al., Côte d'Ivoire</span></span>
+<span><span class="co">#&gt; 5     Olyset Plus Assenga, CI Assenga et al., Côte d'Ivoire</span></span>
+<span><span class="co">#&gt; 6 Pyrethroid-only Assenga, CI Assenga et al., Côte d'Ivoire</span></span>
+<span><span class="fu"><a href="../reference/list_IRS_params.html">list_IRS_params</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="co">#&gt;           product      EHT            reference</span></span>
+<span><span class="co">#&gt; 1 ACTELLIC 300 CS Tchicaya Tchicaya et al. 2014</span></span>
+<span><span class="co">#&gt; 2      ICON 10 CS Tchicaya Tchicaya et al. 2014</span></span></code></pre></div>
+</div>
 </div>
 <div class="section level2">
 <h2 id="estimating-the-impact-of-vector-control-interventions">Estimating the impact of vector control interventions<a class="anchor" aria-label="anchor" href="#estimating-the-impact-of-vector-control-interventions"></a>
@@ -179,14 +567,14 @@ Query with <code><a href="../reference/list_activity.html">list_activity()</a></
 <p>Choose an existing taxon from the database. <em>An. gambiae s.s.</em>
 and <em>An. coluzzii</em> are merged in the data; “Anopheles gambiae” is
 also accepted for this species, with a warning:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gambiae_vec_p</span> <span class="op">=</span> <span class="fu"><a href="../reference/def_vector_params.html">def_vector_params</a></span><span class="op">(</span>mosquito_species <span class="op">=</span> <span class="st">"Anopheles gambiae ss/coluzzii"</span><span class="op">)</span></span></code></pre></div>
 <p>A complex is selected with <code>level = "complex"</code> (e.g. the
 whole Gambiae complex). By default the human blood index
 <code>Chi</code> is the <strong>indoor</strong> HBI;
 <code>hbi = "outdoor"</code> or <code>hbi = "weighted"</code> (indoor
 and outdoor HBI weighted by endophagy) are alternatives:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gambiae_complex</span> <span class="op">=</span> <span class="fu"><a href="../reference/def_vector_params.html">def_vector_params</a></span><span class="op">(</span><span class="st">"Gambiae"</span>, level <span class="op">=</span> <span class="st">"complex"</span><span class="op">)</span></span>
 <span><span class="va">gambiae_outdoor</span> <span class="op">=</span> <span class="fu"><a href="../reference/def_vector_params.html">def_vector_params</a></span><span class="op">(</span><span class="st">"Anopheles gambiae ss/coluzzii"</span>, hbi <span class="op">=</span> <span class="st">"outdoor"</span><span class="op">)</span></span></code></pre></div>
 <p>A newer version of the bionomics table (same columns) can be used
@@ -199,7 +587,7 @@ rate), <code>zeta.3</code>, <code>td</code>, <code>tau</code> (resting
 duration, days) and <code>ts</code> (extrinsic incubation period, a
 whole number of days); a missing or out-of-range value is an error.
 <code>Chi</code> is used as supplied:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">custom_vec_table</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    species_name  <span class="op">=</span> <span class="st">"My species"</span>,</span>
 <span>    M <span class="op">=</span> <span class="fl">0.623</span>, M.sd <span class="op">=</span> <span class="fl">0.06</span>,    <span class="co"># parous rate</span></span>
@@ -215,7 +603,7 @@ whole number of days); a missing or out-of-range value is an error.
 <h3 id="step-2-define-host-specific-parameters">Step 2: Define host-specific parameters<a class="anchor" aria-label="anchor" href="#step-2-define-host-specific-parameters"></a>
 </h3>
 <p>Host parameters are defined as follows:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">host_p</span> <span class="op">=</span> <span class="fu"><a href="../reference/def_host_params.html">def_host_params</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">host_p</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $species_name</span></span>
@@ -240,7 +628,7 @@ whole number of days); a missing or out-of-range value is an error.
 <span><span class="co">#&gt; [1] 0.03 0.00</span></span></code></pre></div>
 <p>A custom table (one human and one animal row, probabilities in [0,
 1]) can be passed via <code>host_table</code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">custom_host_table</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    host <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"human"</span>, <span class="st">"animal"</span><span class="op">)</span>,</span>
 <span>    PBi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.95</span>, <span class="fl">0.70</span><span class="op">)</span>, PCi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.90</span>, <span class="fl">0.70</span><span class="op">)</span>,</span>
@@ -248,13 +636,73 @@ whole number of days); a missing or out-of-range value is an error.
 <span>    Kvi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.52</span>, <span class="fl">0.00</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">custom_host_p</span> <span class="op">=</span> <span class="fu"><a href="../reference/def_host_params.html">def_host_params</a></span><span class="op">(</span>host_table <span class="op">=</span> <span class="va">custom_host_table</span><span class="op">)</span></span></code></pre></div>
+<p>Custom host probabilities must be consistent with the mosquito
+bionomics of Step 1. In <span class="citation">(Chitnis, Smith, and
+Steketee 2008)</span>, the parous rate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+is the probability
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>f</mi></msub><annotation encoding="application/x-tex">P_f</annotation></semantics></math>
+that a mosquito survives an entire feeding cycle,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><msub><mi>P</mi><mi>f</mi></msub><mo>=</mo><mfrac><mrow><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>P</mi><msup><mi>A</mi><mi>i</mi></msup></msub><msub><mi>P</mi><msup><mi>B</mi><mi>i</mi></msup></msub><msub><mi>P</mi><msup><mi>C</mi><mi>i</mi></msup></msub><msub><mi>P</mi><msup><mi>D</mi><mi>i</mi></msup></msub><msub><mi>P</mi><msup><mi>E</mi><mi>i</mi></msup></msub></mrow><mrow><mn>1</mn><mo>−</mo><msub><mi>P</mi><mi>A</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">M = P_f = \frac{\sum_{i}P_{A^i}P_{B^i}P_{C^i}P_{D^i}P_{E^i}}{1-P_A}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>A</mi></msub><annotation encoding="application/x-tex">P_A</annotation></semantics></math>
+is the probability that the mosquito stays in the host-seeking stage
+(i.e. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msub><mi>A</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">1 - A_0</annotation></semantics></math>,
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mn>0</mn></msub><annotation encoding="application/x-tex">A_0</annotation></semantics></math>
+the sac rate). This relationship gives the probabilities
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><msup><mi>A</mi><mi>i</mi></msup></msub><annotation encoding="application/x-tex">P_{A^i}</annotation></semantics></math>
+that a mosquito finds a host of type
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+in the absence of interventions, from the human blood index
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>χ</mi><annotation encoding="application/x-tex">\chi</annotation></semantics></math>:
+for humans
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">i = 1</annotation></semantics></math>)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><msup><mi>A</mi><mn>1</mn></msup></msub><mo>=</mo><mfrac><mrow><msub><mi>A</mi><mn>0</mn></msub><mi>M</mi><mi>χ</mi></mrow><mrow><msub><mi>P</mi><msup><mi>B</mi><mn>1</mn></msup></msub><msub><mi>P</mi><msup><mi>C</mi><mn>1</mn></msup></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>χ</mi><msub><mi>P</mi><msup><mi>D</mi><mn>1</mn></msup></msub><msub><mi>P</mi><msup><mi>E</mi><mn>1</mn></msup></msub><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>χ</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>P</mi><msup><mi>D</mi><mn>2</mn></msup></msub><msub><mi>P</mi><msup><mi>E</mi><mn>2</mn></msup></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">P_{A^1} = \frac{A_0 M \chi}{P_{B^1}P_{C^1}(\chi P_{D^1}P_{E^1}+(1-\chi)P_{D^2}P_{E^2})}</annotation></semantics></math>
+and for animals
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">i = 2</annotation></semantics></math>,
+with a relative availability
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ζ</mi><mn>2</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\zeta_2 = 1</annotation></semantics></math>)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><msup><mi>A</mi><mn>2</mn></msup></msub><mo>=</mo><mfrac><mrow><msub><mi>A</mi><mn>0</mn></msub><mi>M</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>χ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><msub><mi>P</mi><msup><mi>B</mi><mn>2</mn></msup></msub><msub><mi>P</mi><msup><mi>C</mi><mn>2</mn></msup></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>χ</mi><msub><mi>P</mi><msup><mi>D</mi><mn>1</mn></msup></msub><msub><mi>P</mi><msup><mi>E</mi><mn>1</mn></msup></msub><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>χ</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>P</mi><msup><mi>D</mi><mn>2</mn></msup></msub><msub><mi>P</mi><msup><mi>E</mi><mn>2</mn></msup></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">P_{A^2} = \frac{A_0 M (1-\chi)}{P_{B^2}P_{C^2}(\chi P_{D^1}P_{E^1}+(1-\chi)P_{D^2}P_{E^2})}</annotation></semantics></math>.
+If the values of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><msup><mi>B</mi><mi>i</mi></msup></msub><annotation encoding="application/x-tex">P_{B^i}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><msup><mi>C</mi><mi>i</mi></msup></msub><annotation encoding="application/x-tex">P_{C^i}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><msup><mi>D</mi><mi>i</mi></msup></msub><annotation encoding="application/x-tex">P_{D^i}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><msup><mi>E</mi><mi>i</mi></msup></msub><annotation encoding="application/x-tex">P_{E^i}</annotation></semantics></math>
+are too low, these probabilities add up to more than the probability of
+leaving the host-seeking stage, the mosquito death rate becomes
+negative, and <code><a href="../reference/build_model_obj.html">build_model_obj()</a></code> stops with an error:</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">low_host_table</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    host <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"human"</span>, <span class="st">"animal"</span><span class="op">)</span>,</span>
+<span>    PBi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.11</span><span class="op">)</span>, PCi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
+<span>    PDi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,  PEi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
+<span>    Kvi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.12</span>, <span class="fl">0.14</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="../reference/build_model_obj.html">build_model_obj</a></span><span class="op">(</span><span class="va">gambiae_vec_p</span>, <span class="fu"><a href="../reference/def_host_params.html">def_host_params</a></span><span class="op">(</span>host_table <span class="op">=</span> <span class="va">low_host_table</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">cond</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="st">"Expected error: "</span>, <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">cond</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "Using host-specific entomological parameters provided by the user."</span></span>
+<span><span class="co">#&gt; Expected error: Simulated mosquito dynamics during the feeding cycle is not reflected by the mosquito bionomics parameters!</span></span>
+<span><span class="co">#&gt;         Consider increasing the values for PBi, PCi, PDi, PEi in the def_host_params() function call.</span></span></code></pre></div>
+<p><code>Kvi</code> should be 0 for animal hosts for <em>Plasmodium
+falciparum</em>. This does not apply in general, e.g. to <em>Plasmodium
+knowlesi</em>; since the package is not restricted to <em>P.
+falciparum</em>, the value is left to the user.</p>
 </div>
 <div class="section level3">
 <h3 id="step-3-define-activity-patterns-and-compute-exposure">Step 3: Define activity patterns and compute exposure<a class="anchor" aria-label="anchor" href="#step-3-define-activity-patterns-and-compute-exposure"></a>
 </h3>
-<p>Use the built-in defaults or select from the database by entry
-ID:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p>The package comes with two built-in sets of activity patterns,
+<code>"default_Anopheles_gambiae"</code> (<em>An. gambiae</em> in Kenya,
+with human activity measured in Rarieda and Rachuonyo) and
+<code>"default_Anopheles_albimanus"</code>. Other patterns can be chosen
+from the database (344 time series) by their entry ID (<code>id</code>
+column of <code>activity_patterns</code>), or supplied as time series.
+Use the built-in defaults or select from the database by entry ID:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Built-in default (An. gambiae, Kenya)</span></span>
 <span><span class="va">activity_gambiae</span> <span class="op">=</span> <span class="fu"><a href="../reference/def_activity_patterns.html">def_activity_patterns</a></span><span class="op">(</span><span class="st">"default_Anopheles_gambiae"</span><span class="op">)</span></span>
 <span></span>
@@ -262,9 +710,22 @@ ID:</p>
 <span><span class="va">activity_arabiensis</span> <span class="op">=</span> <span class="fu"><a href="../reference/def_activity_patterns.html">def_activity_patterns</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    HBI <span class="op">=</span> <span class="fl">34</span>, HBO <span class="op">=</span> <span class="fl">165</span>, humans_indoors <span class="op">=</span> <span class="fl">4</span>, humans_in_bed <span class="op">=</span> <span class="fl">24</span></span>
 <span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Time-series vectors can also be supplied directly as a named list
-with elements <code>HBI</code>, <code>HBO</code>,
-<code>humans_indoors</code>, <code>humans_in_bed</code>.</p>
+<p>Time series can also be supplied directly, as a named list (or data
+frame) with elements <code>HBI</code>, <code>HBO</code>,
+<code>humans_indoors</code> and <code>humans_in_bed</code>, one value
+per hour from 4pm to 8am. For example, for <em>An. albimanus</em> in
+Haiti, from <span class="citation">(Briët et al. 2019)</span>:</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Briet et al. 2019, Table S5: biting rhythm of An. albimanus in Dame Marie, Haiti</span></span>
+<span><span class="va">HBI</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.22</span>, <span class="fl">0.21</span>, <span class="fl">0.22</span>, <span class="fl">0.10</span>, <span class="fl">0.13</span>, <span class="fl">0.17</span>, <span class="fl">0.08</span>, <span class="fl">0.12</span>, <span class="fl">0.03</span>, <span class="fl">0.12</span>, <span class="fl">0.17</span>, <span class="fl">0.18</span>, <span class="fl">0.25</span><span class="op">)</span></span>
+<span><span class="va">HBO</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.35</span>, <span class="fl">0.37</span>, <span class="fl">0.33</span>, <span class="fl">0.36</span>, <span class="fl">0.32</span>, <span class="fl">0.13</span>, <span class="fl">0.14</span>, <span class="fl">0.09</span>, <span class="fl">0.15</span>, <span class="fl">0.36</span>, <span class="fl">0.23</span>, <span class="fl">0.25</span><span class="op">)</span></span>
+<span><span class="co"># Human activity in Haiti, from Briet et al. 2019 (Knutson et al. 2014)</span></span>
+<span><span class="va">humans_in_bed</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5.628637</span>, <span class="fl">14.084496</span>, <span class="fl">28.558507</span>, <span class="fl">47.761203</span>, <span class="fl">67.502964</span>, <span class="fl">83.202297</span>,</span>
+<span>                  <span class="fl">92.736838</span>, <span class="fl">96.734455</span>, <span class="fl">96.637604</span>, <span class="fl">92.983136</span>, <span class="fl">85.264515</span>, <span class="fl">73.021653</span>,</span>
+<span>                  <span class="fl">57.079495</span><span class="op">)</span> <span class="op">/</span> <span class="fl">100</span></span>
+<span><span class="va">activity_albimanus</span> <span class="op">=</span> <span class="fu"><a href="../reference/def_activity_patterns.html">def_activity_patterns</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    HBI <span class="op">=</span> <span class="va">HBI</span>, HBO <span class="op">=</span> <span class="va">HBO</span>, humans_indoors <span class="op">=</span> <span class="va">humans_in_bed</span>, humans_in_bed <span class="op">=</span> <span class="va">humans_in_bed</span></span>
+<span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/calculate_exposure.html">calculate_exposure()</a></code> decomposes total human exposure
 into indoor/outdoor components. For example,
 <code>Exposure_Indoor_whileinbed</code> gives the fraction of bites
@@ -274,7 +735,7 @@ modify the intervention efficacies: it reduces the <strong>effective
 coverage</strong> (<code>coverage × exposure</code>), passed via the
 <code>exposure</code> argument of <code><a href="../reference/calculate_impact.html">calculate_impact()</a></code> and
 <code><a href="../reference/run_interventions.html">run_interventions()</a></code>:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">exposure</span> <span class="op">=</span> <span class="fu"><a href="../reference/calculate_exposure.html">calculate_exposure</a></span><span class="op">(</span>activity_cycles <span class="op">=</span> <span class="va">activity_gambiae</span>,</span>
 <span>                              vec_p           <span class="op">=</span> <span class="va">gambiae_vec_p</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">exposure</span><span class="op">)</span></span>
@@ -322,7 +783,13 @@ OpenMalaria”).</li>
 <div class="section level3">
 <h3 id="step-4-build-the-model-object">Step 4: Build the model object<a class="anchor" aria-label="anchor" href="#step-4-build-the-model-object"></a>
 </h3>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<p>Once the vector and host parameters are defined, the model is
+calibrated: the mosquito death rate while host seeking and the
+availability of each host type to mosquitoes are estimated from them, in
+the absence of interventions, as described in <span class="citation">(Chitnis, Smith, and Steketee 2008)</span>. The model
+uses one host of each type: the reduction of the vectorial capacity does
+not depend on the sizes of the host and mosquito populations.</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">model_p</span> <span class="op">=</span> <span class="fu"><a href="../reference/build_model_obj.html">build_model_obj</a></span><span class="op">(</span><span class="va">gambiae_vec_p</span>, <span class="va">host_p</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">model_p</span><span class="op">$</span><span class="va">host_params</span><span class="op">$</span><span class="va">muvA</span><span class="op">)</span>    <span class="co"># mosquito death rate while host-seeking</span></span>
 <span><span class="co">#&gt; [1] 0.6461614</span></span>
@@ -402,9 +869,8 @@ smooth-compact. All these decay functions start at 1 and decrease
 towards 0, so the efficacy never exceeds its initial value (the only
 exception is a negative <code>halflife_insecticide</code>, see
 below).</p>
-<pre><code><span><span class="co">#&gt; Warning: package 'ggplot2' was built under R version 4.5.3</span></span></code></pre>
 <div class="figure">
-<img src="AnophelesModel_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="Decay functions (L=365 days, kappa=2 where applicable)." width="700"><p class="caption">
+<img src="AnophelesModel_files/figure-html/unnamed-chunk-21-1.png" class="r-plt" alt="Decay functions (L=365 days, kappa=2 where applicable)." width="700"><p class="caption">
 Decay functions (L=365 days, kappa=2 where applicable).
 </p>
 </div>
@@ -414,7 +880,7 @@ trials (EHT) of the database <span class="citation">(Champagne et al.
 2025)</span>, each available for both model structures; the net type
 (<code>net_type</code>) and the <code>EHT</code> are the arguments of
 <code><a href="../reference/get_ITN_params.html">get_ITN_params()</a></code>:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/list_ITN_params.html">list_ITN_params</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;           netType         EHT                     reference</span></span>
 <span><span class="co">#&gt; 1  Interceptor G2     Assenga      Assenga et al., Tanzania</span></span>
@@ -432,7 +898,7 @@ so that the efficacy at the aging time of the trial’s washed arm (3
 years, 2 for Sovegnon) equals the efficacy of nets washed 20 times (a
 negative value, when washed nets perform better, makes the effect
 increase over time):</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">itn_p</span> <span class="op">=</span> <span class="fu"><a href="../reference/get_ITN_params.html">get_ITN_params</a></span><span class="op">(</span><span class="st">"Interceptor G2"</span>, <span class="st">"Kibondo"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ITN parameterisation loaded: Interceptor G2 (Kibondo) </span></span>
 <span><span class="co">#&gt; Mode: standard </span></span>
@@ -457,7 +923,7 @@ increase over time):</p>
 each efficacy component, the single Weibull decay that best approximates
 attrition × insecticide decay (as used for OpenMalaria GVI
 parameterisations). The model itself uses the exact decay:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">my_interv</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">fitted_decay</span></span>
 <span><span class="co">#&gt;      component        L    kappa        rmse</span></span>
 <span><span class="co">#&gt; 1   Deterrency 1123.920 2.111902 0.001447042</span></span>
@@ -466,7 +932,7 @@ parameterisations). The model itself uses the exact decay:</p>
 <p>Set <code>insecticide_decay = FALSE</code> to ignore the insecticide
 decay and keep the unwashed efficacy throughout (only attrition
 decays):</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">my_interv_nodecay</span> <span class="op">=</span> <span class="fu"><a href="../reference/build_intervention.html">build_intervention</a></span><span class="op">(</span></span>
 <span>    efficacy <span class="op">=</span> <span class="va">itn_p</span><span class="op">$</span><span class="va">efficacy</span>, halflife_insecticide <span class="op">=</span> <span class="va">itn_p</span><span class="op">$</span><span class="va">halflife_insecticide</span>,</span>
 <span>    mode <span class="op">=</span> <span class="va">itn_p</span><span class="op">$</span><span class="va">mode</span>, insecticide_decay <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -474,7 +940,7 @@ decays):</p>
 <span>    duration_years <span class="op">=</span> <span class="fl">3</span>, model_p <span class="op">=</span> <span class="va">model_p</span>, name <span class="op">=</span> <span class="va">itn_p</span><span class="op">$</span><span class="va">name</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>Custom efficacy values can also be supplied directly:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">my_interv_custom</span> <span class="op">=</span> <span class="fu"><a href="../reference/build_intervention.html">build_intervention</a></span><span class="op">(</span></span>
 <span>    efficacy <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Deterrency <span class="op">=</span> <span class="fl">0.50</span>, PrePrandial <span class="op">=</span> <span class="fl">0.60</span>, PostPrandial <span class="op">=</span> <span class="fl">0.70</span><span class="op">)</span>,</span>
 <span>    halflife_attrition <span class="op">=</span> <span class="fl">3</span><span class="op">*</span><span class="fl">365</span>, shape_attrition <span class="op">=</span> <span class="fl">2</span>, decay_attrition <span class="op">=</span> <span class="st">"weibull"</span>,</span>
@@ -494,7 +960,7 @@ the database); since <code>alpha_0</code> varies widely between trials,
 and used by the model (<code>rescale_hsk = FALSE</code> returns the
 relative value, e.g. to rescale it with another <code>alpha_0</code>;
 the model does not accept it):</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">itn_dh_p</span> <span class="op">=</span> <span class="fu"><a href="../reference/get_ITN_params.html">get_ITN_params</a></span><span class="op">(</span><span class="st">"Interceptor G2"</span>, <span class="st">"Kibondo"</span>, mode <span class="op">=</span> <span class="st">"dummy_host"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ITN parameterisation loaded: Interceptor G2 (Kibondo) </span></span>
 <span><span class="co">#&gt; Mode: dummy_host </span></span>
@@ -526,7 +992,7 @@ the model does not accept it):</p>
 decay independently via the <code>component_decay</code> argument
 (optional: when absent, a component stays at its initial value
 throughout and only the attrition decay applies):</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">my_interv_compdecay</span> <span class="op">=</span> <span class="fu"><a href="../reference/build_intervention.html">build_intervention</a></span><span class="op">(</span></span>
 <span>    efficacy <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Deterrency <span class="op">=</span> <span class="fl">0.50</span>, PrePrandial <span class="op">=</span> <span class="fl">0.60</span>, PostPrandial <span class="op">=</span> <span class="fl">0.70</span><span class="op">)</span>,</span>
 <span>    halflife_attrition <span class="op">=</span> <span class="fl">365</span>, shape_attrition <span class="op">=</span> <span class="fl">2</span>, decay_attrition <span class="op">=</span> <span class="st">"weibull"</span>,</span>
@@ -538,50 +1004,93 @@ throughout and only the attrition decay applies):</p>
 <span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; build_intervention: using standard (3-host) model with PrePrandial.</span></span></code></pre></div>
+<p><strong>Built-in IRS parameterisations.</strong>
+<code><a href="../reference/list_IRS_params.html">list_IRS_params()</a></code> lists the IRS products and experimental
+hut trials of the IRS database (<code>IRS_parameterisations</code>,
+currently those of <span class="citation">(Tchicaya et al.
+2014)</span>). <code><a href="../reference/get_IRS_params.html">get_IRS_params()</a></code> returns the efficacies at
+spraying and, for each effect, the Weibull decay fitted to the trial
+(<code>component_decay</code>, half-life <code>L</code> in days). The
+decay is that of the sprayed product, so there is no attrition
+(<code>decay_attrition = "none"</code>). As for ITNs,
+<code>mode = "dummy_host"</code> gives host-seeking killing instead of
+pre-prandial killing (rescaled by the control <code>alpha_0</code>); in
+the standard model, the decay of pre-prandial killing is derived from
+the fitted repellency and host-seeking killing:</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/list_IRS_params.html">list_IRS_params</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="co">#&gt;           product      EHT            reference</span></span>
+<span><span class="co">#&gt; 1 ACTELLIC 300 CS Tchicaya Tchicaya et al. 2014</span></span>
+<span><span class="co">#&gt; 2      ICON 10 CS Tchicaya Tchicaya et al. 2014</span></span>
+<span><span class="va">irs_p</span> <span class="op">=</span> <span class="fu"><a href="../reference/get_IRS_params.html">get_IRS_params</a></span><span class="op">(</span><span class="st">"ACTELLIC 300 CS"</span>, <span class="st">"Tchicaya"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; IRS parameterisation loaded: ACTELLIC 300 CS (Tchicaya) </span></span>
+<span><span class="co">#&gt; Mode: standard </span></span>
+<span><span class="co">#&gt; Reference: Tchicaya et al. 2014 </span></span>
+<span><span class="co">#&gt; Efficacy at spraying:</span></span>
+<span><span class="co">#&gt;   Deterrency  PrePrandial PostPrandial </span></span>
+<span><span class="co">#&gt;        0.083        0.448        0.976 </span></span>
+<span><span class="co">#&gt; Weibull decay (L half-life in days, kappa shape):</span></span>
+<span><span class="co">#&gt;                  L kappa</span></span>
+<span><span class="co">#&gt; Deterrency     1.0 2.021</span></span>
+<span><span class="co">#&gt; PrePrandial   52.9 1.033</span></span>
+<span><span class="co">#&gt; PostPrandial 179.4 1.274</span></span>
+<span></span>
+<span><span class="va">my_irs</span> <span class="op">=</span> <span class="fu"><a href="../reference/build_intervention.html">build_intervention</a></span><span class="op">(</span></span>
+<span>    efficacy        <span class="op">=</span> <span class="va">irs_p</span><span class="op">$</span><span class="va">efficacy</span>,</span>
+<span>    component_decay <span class="op">=</span> <span class="va">irs_p</span><span class="op">$</span><span class="va">component_decay</span>,</span>
+<span>    mode            <span class="op">=</span> <span class="va">irs_p</span><span class="op">$</span><span class="va">mode</span>,</span>
+<span>    decay_attrition <span class="op">=</span> <span class="st">"none"</span>,</span>
+<span>    duration_years <span class="op">=</span> <span class="fl">1</span>, model_p <span class="op">=</span> <span class="va">model_p</span>, name <span class="op">=</span> <span class="va">irs_p</span><span class="op">$</span><span class="va">name</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; build_intervention: using standard (3-host) model with PrePrandial.</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="step-6-calculate-impact">Step 6: Calculate impact<a class="anchor" aria-label="anchor" href="#step-6-calculate-impact"></a>
+<h3 id="step-6-calculate-impact-on-vectorial-capacity">Step 6: Calculate impact on vectorial capacity<a class="anchor" aria-label="anchor" href="#step-6-calculate-impact-on-vectorial-capacity"></a>
 </h3>
 <p>Pass the intervention objects to <code><a href="../reference/calculate_impact.html">calculate_impact()</a></code> with
-the deployment coverages. For an ITN, the protected share of exposure is
-the in-bed exposure from Step 3; the model then uses the effective
-coverage <code>coverage × exposure</code>, while results are reported
-against deployment coverage. Several interventions are evaluated in one
-call: combine them with <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> (not <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>, since
-each <code><a href="../reference/build_intervention.html">build_intervention()</a></code> output is already a list). Here,
-two standard-model ITNs of Step 5 (dummy-host interventions can be mixed
-in the same call):</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+the deployment coverages and the protected share of exposure from Step
+3: for an ITN, the in-bed exposure; for IRS, the indoor resting (or
+indoor biting) exposure. The model then uses the effective coverage
+<code>coverage × exposure</code>, while results are reported against
+deployment coverage. Several interventions with the same exposure are
+evaluated in one call: combine them with <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> (not
+<code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>, since each <code><a href="../reference/build_intervention.html">build_intervention()</a></code> output
+is already a list; standard and dummy-host interventions can be mixed).
+Here, the ITN and the IRS of Step 5, each with its own exposure:</p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">coverages</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, by <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">impacts</span> <span class="op">=</span> <span class="fu"><a href="../reference/calculate_impact.html">calculate_impact</a></span><span class="op">(</span></span>
-<span>    interventions_vec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">my_interv</span>, <span class="va">my_interv_compdecay</span><span class="op">)</span>,</span>
-<span>    coverage_vec      <span class="op">=</span> <span class="va">coverages</span>,</span>
-<span>    model_p           <span class="op">=</span> <span class="va">model_p</span>,</span>
-<span>    exposure          <span class="op">=</span> <span class="va">exposure</span><span class="op">$</span><span class="va">Exposure_Indoor_whileinbed</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>The result is a table with one row per intervention and coverage: the
+<span><span class="va">impacts</span> <span class="op">=</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="../reference/calculate_impact.html">calculate_impact</a></span><span class="op">(</span>interventions_vec <span class="op">=</span> <span class="va">my_interv</span>, coverage_vec <span class="op">=</span> <span class="va">coverages</span>,</span>
+<span>                     model_p <span class="op">=</span> <span class="va">model_p</span>, exposure <span class="op">=</span> <span class="va">exposure</span><span class="op">$</span><span class="va">Exposure_Indoor_whileinbed</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="../reference/calculate_impact.html">calculate_impact</a></span><span class="op">(</span>interventions_vec <span class="op">=</span> <span class="va">my_irs</span>, coverage_vec <span class="op">=</span> <span class="va">coverages</span>,</span>
+<span>                     model_p <span class="op">=</span> <span class="va">model_p</span>, exposure <span class="op">=</span> <span class="va">exposure</span><span class="op">$</span><span class="va">indoor_resting</span><span class="op">)</span></span>
+<span><span class="op">)</span>, fill <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>The vectorial capacity is computed on each day of the intervention
+with equation 21 of <span class="citation">(Chitnis, Smith, and Steketee
+2008)</span>, and averaged over the duration of the intervention. The
+result is a table with one row per intervention and coverage: the
 intervention’s position and <code>name</code>, its parameters, then
 <code>coverage</code>, <code>exposure</code>, the average vectorial
 capacity <code>avg_vc</code> and its average reduction
-<code>avg_impact</code> over the duration of the intervention:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code>avg_impact</code> relative to no intervention:</p>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">impacts</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">impacts</span><span class="op">$</span><span class="va">coverage</span> <span class="op">-</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-9</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"coverage"</span>, <span class="st">"avg_impact"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;                         name coverage avg_impact</span></span>
-<span><span class="co">#&gt;                       &lt;char&gt;    &lt;num&gt;      &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:  Interceptor G2 (Kibondo)      0.8  0.8322229</span></span>
-<span><span class="co">#&gt; 2: ITN (per-component decay)      0.8  0.5422930</span></span></code></pre></div>
+<span><span class="co">#&gt;                          name coverage avg_impact</span></span>
+<span><span class="co">#&gt;                        &lt;char&gt;    &lt;num&gt;      &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:   Interceptor G2 (Kibondo)      0.8  0.8322229</span></span>
+<span><span class="co">#&gt; 2: ACTELLIC 300 CS (Tchicaya)      0.8  0.8484627</span></span></code></pre></div>
 <p><code><a href="../reference/plot_impact.html">plot_impact()</a></code> draws one line per intervention, labelled
 with its <code>name</code> (give each intervention a distinct
 <code>name</code>, otherwise they share the label
 <code>"custom"</code>):</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_impact.html">plot_impact</a></span><span class="op">(</span><span class="va">impacts</span>, title <span class="op">=</span> <span class="st">"Anopheles gambiae ss/coluzzii"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Ignoring unknown labels:</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="color: #00BB00;">fill</span> : <span style="color: #0000BB;">""</span></span></span></code></pre></div>
 <div class="figure">
-<img src="AnophelesModel_files/figure-html/unnamed-chunk-21-1.png" class="r-plt" alt="Vectorial capacity reduction for two ITNs of Step 5." width="1093.75"><p class="caption">
-Vectorial capacity reduction for two ITNs of Step 5.
+<img src="AnophelesModel_files/figure-html/unnamed-chunk-32-1.png" class="r-plt" alt="Vectorial capacity reduction for the ITN and the IRS of Step 5." width="1093.75"><p class="caption">
+Vectorial capacity reduction for the ITN and the IRS of Step 5.
 </p>
 </div>
 <p>With <code>keep_time = TRUE</code>, <code><a href="../reference/calculate_impact.html">calculate_impact()</a></code>
@@ -626,7 +1135,7 @@ parameter set and coverage (and draw): the input columns, then
 <div class="section level4">
 <h4 id="scenario-sweep">Scenario sweep<a class="anchor" aria-label="anchor" href="#scenario-sweep"></a>
 </h4>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">param_sets</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    name         <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Low efficacy"</span>, <span class="st">"Medium efficacy"</span>, <span class="st">"High efficacy"</span><span class="op">)</span>,</span>
 <span>    deterrency   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.20</span>, <span class="fl">0.4</span>, <span class="fl">0.5</span><span class="op">)</span>,</span>
@@ -660,12 +1169,12 @@ parameter set and coverage (and draw): the input columns, then
 <span><span class="co">#&gt; 4:               2         weibull      0.6        1 0.1569808 0.18207920</span></span>
 <span><span class="co">#&gt; 5:               2         weibull      0.8        1 0.1512451 0.21196440</span></span>
 <span><span class="co">#&gt; 6:               2         weibull      1.0        1 0.1469672 0.23425341</span></span></code></pre></div>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_impact.html">plot_impact</a></span><span class="op">(</span><span class="va">results</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Ignoring unknown labels:</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="color: #00BB00;">fill</span> : <span style="color: #0000BB;">""</span></span></span></code></pre></div>
 <div class="figure">
-<img src="AnophelesModel_files/figure-html/unnamed-chunk-23-1.png" class="r-plt" alt="Vectorial capacity reduction for three efficacy scenarios." width="1093.75"><p class="caption">
+<img src="AnophelesModel_files/figure-html/unnamed-chunk-34-1.png" class="r-plt" alt="Vectorial capacity reduction for three efficacy scenarios." width="1093.75"><p class="caption">
 Vectorial capacity reduction for three efficacy scenarios.
 </p>
 </div>
@@ -678,7 +1187,7 @@ Vectorial capacity reduction for three efficacy scenarios.
 <code>killing_during_host_seeking_absolute</code> (an absolute rate, see
 Step 5) and set <code>preprandial</code> to 0 (the column stays
 required):</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dummyhost_ps</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    name         <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Dummy-host ITN"</span>, <span class="st">"Dummy-host ITN, HSK decay"</span><span class="op">)</span>,</span>
 <span>    deterrency   <span class="op">=</span> <span class="fl">0.55</span>,</span>
@@ -728,7 +1237,7 @@ overriding <code>halflife_&lt;suffix&gt;</code>.</li>
 </ul>
 <p><code>NA</code> or an absent column means no insecticide decay for
 that component:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Three scenarios with identical initial efficacy but different component decays</span></span>
 <span><span class="va">comp_decay_ps</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    name         <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"No comp. decay"</span>, <span class="st">"Fast deterrency"</span>, <span class="st">"Differential decay"</span><span class="op">)</span>,</span>
@@ -815,18 +1324,25 @@ number of draws. The output gains a <code>draw</code> column.</p>
 <p><strong>Vector bionomics.</strong> The database stores posterior
 means and standard deviations (<code>M.sd</code>, <code>A0.sd</code>,
 <code>Chi.sd</code>, <code>tau.sd</code>, …), but draws are not
-generated automatically. Here, 200 independent normal draws of the
-parous and sac rates of <em>An. gambiae ss/coluzzii</em>, truncated to
-(0, 1), which ignores correlations between parameters:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+generated automatically. Latin hypercube sampling <span class="citation">(Stein 1987)</span> covers the range of each parameter
+evenly with fewer draws than independent sampling: the probability range
+is divided into as many equal intervals as draws, one value is drawn in
+each interval, and the intervals are shuffled independently for each
+parameter. Here, 200 draws of the parous and sac rates of <em>An.
+gambiae ss/coluzzii</em> from normal distributions with the database
+means and standard deviations, truncated to (0, 1); the correlations
+between parameters are ignored:</p>
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
 <span><span class="va">n_draws</span>  <span class="op">=</span> <span class="fl">200</span></span>
 <span><span class="va">base_vec</span> <span class="op">=</span> <span class="va">vec_ent_param</span><span class="op">[</span><span class="va">vec_ent_param</span><span class="op">$</span><span class="va">species_name</span> <span class="op">==</span> <span class="st">"Anopheles gambiae ss/coluzzii"</span> <span class="op">&amp;</span></span>
 <span>                             <span class="va">vec_ent_param</span><span class="op">$</span><span class="va">level</span> <span class="op">==</span> <span class="st">"species"</span>, <span class="op">]</span></span>
 <span></span>
+<span><span class="co"># Latin hypercube sample of a normal distribution: one draw per probability interval</span></span>
+<span><span class="va">lhs_normal</span> <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">n</span>, <span class="va">mean</span>, <span class="va">sd</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">qnorm</a></span><span class="op">(</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="va">n</span>, <span class="va">mean</span>, <span class="va">sd</span><span class="op">)</span></span>
 <span><span class="va">vec_draws</span> <span class="op">=</span> <span class="va">base_vec</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">n_draws</span><span class="op">)</span>, <span class="op">]</span></span>
-<span><span class="va">vec_draws</span><span class="op">$</span><span class="va">M</span>  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_draws</span>, <span class="va">base_vec</span><span class="op">$</span><span class="va">M</span>,  <span class="va">base_vec</span><span class="op">$</span><span class="va">M.sd</span><span class="op">)</span>,  <span class="fl">0.999</span><span class="op">)</span>, <span class="fl">0.001</span><span class="op">)</span></span>
-<span><span class="va">vec_draws</span><span class="op">$</span><span class="va">A0</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_draws</span>, <span class="va">base_vec</span><span class="op">$</span><span class="va">A0</span>, <span class="va">base_vec</span><span class="op">$</span><span class="va">A0.sd</span><span class="op">)</span>, <span class="fl">0.999</span><span class="op">)</span>, <span class="fl">0.001</span><span class="op">)</span></span>
+<span><span class="va">vec_draws</span><span class="op">$</span><span class="va">M</span>  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="fu">lhs_normal</span><span class="op">(</span><span class="va">n_draws</span>, <span class="va">base_vec</span><span class="op">$</span><span class="va">M</span>,  <span class="va">base_vec</span><span class="op">$</span><span class="va">M.sd</span><span class="op">)</span>,  <span class="fl">0.999</span><span class="op">)</span>, <span class="fl">0.001</span><span class="op">)</span></span>
+<span><span class="va">vec_draws</span><span class="op">$</span><span class="va">A0</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="fu">lhs_normal</span><span class="op">(</span><span class="va">n_draws</span>, <span class="va">base_vec</span><span class="op">$</span><span class="va">A0</span>, <span class="va">base_vec</span><span class="op">$</span><span class="va">A0.sd</span><span class="op">)</span>, <span class="fl">0.999</span><span class="op">)</span>, <span class="fl">0.001</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">single_scenario</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    name<span class="op">=</span><span class="st">"Medium efficacy ITN"</span>, deterrency<span class="op">=</span><span class="fl">0.45</span>, preprandial<span class="op">=</span><span class="fl">0.55</span>,</span>
@@ -860,20 +1376,20 @@ parous and sac rates of <em>An. gambiae ss/coluzzii</em>, truncated to
 <span><span class="co">#&gt; 6:               2         weibull Anopheles gambiae ss/coluzzii species</span></span>
 <span><span class="co">#&gt;    complex imputed_traits         M        M.sd       Chi     Chi.sd HBI_indoor</span></span>
 <span><span class="co">#&gt;     &lt;char&gt;         &lt;char&gt;     &lt;num&gt;       &lt;num&gt;     &lt;num&gt;      &lt;num&gt;      &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1: Gambiae      endophily 0.6179252 0.003408961 0.8642215 0.00805288  0.8642215</span></span>
-<span><span class="co">#&gt; 2: Gambiae      endophily 0.6179252 0.003408961 0.8642215 0.00805288  0.8642215</span></span>
-<span><span class="co">#&gt; 3: Gambiae      endophily 0.6179252 0.003408961 0.8642215 0.00805288  0.8642215</span></span>
-<span><span class="co">#&gt; 4: Gambiae      endophily 0.6179252 0.003408961 0.8642215 0.00805288  0.8642215</span></span>
-<span><span class="co">#&gt; 5: Gambiae      endophily 0.6179252 0.003408961 0.8642215 0.00805288  0.8642215</span></span>
-<span><span class="co">#&gt; 6: Gambiae      endophily 0.6179252 0.003408961 0.8642215 0.00805288  0.8642215</span></span>
+<span><span class="co">#&gt; 1: Gambiae      endophily 0.6108813 0.003408961 0.8642215 0.00805288  0.8642215</span></span>
+<span><span class="co">#&gt; 2: Gambiae      endophily 0.6108813 0.003408961 0.8642215 0.00805288  0.8642215</span></span>
+<span><span class="co">#&gt; 3: Gambiae      endophily 0.6108813 0.003408961 0.8642215 0.00805288  0.8642215</span></span>
+<span><span class="co">#&gt; 4: Gambiae      endophily 0.6108813 0.003408961 0.8642215 0.00805288  0.8642215</span></span>
+<span><span class="co">#&gt; 5: Gambiae      endophily 0.6108813 0.003408961 0.8642215 0.00805288  0.8642215</span></span>
+<span><span class="co">#&gt; 6: Gambiae      endophily 0.6108813 0.003408961 0.8642215 0.00805288  0.8642215</span></span>
 <span><span class="co">#&gt;    HBI_indoor.sd HBI_outdoor HBI_outdoor.sd        A0      A0.sd zeta.3    td</span></span>
 <span><span class="co">#&gt;            &lt;num&gt;       &lt;num&gt;          &lt;num&gt;     &lt;num&gt;      &lt;num&gt;  &lt;int&gt; &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:    0.00805288   0.7008052     0.03420376 0.4958833 0.06231277      1  0.33</span></span>
-<span><span class="co">#&gt; 2:    0.00805288   0.7008052     0.03420376 0.4958833 0.06231277      1  0.33</span></span>
-<span><span class="co">#&gt; 3:    0.00805288   0.7008052     0.03420376 0.4958833 0.06231277      1  0.33</span></span>
-<span><span class="co">#&gt; 4:    0.00805288   0.7008052     0.03420376 0.4958833 0.06231277      1  0.33</span></span>
-<span><span class="co">#&gt; 5:    0.00805288   0.7008052     0.03420376 0.4958833 0.06231277      1  0.33</span></span>
-<span><span class="co">#&gt; 6:    0.00805288   0.7008052     0.03420376 0.4958833 0.06231277      1  0.33</span></span>
+<span><span class="co">#&gt; 1:    0.00805288   0.7008052     0.03420376 0.6260783 0.06231277      1  0.33</span></span>
+<span><span class="co">#&gt; 2:    0.00805288   0.7008052     0.03420376 0.6260783 0.06231277      1  0.33</span></span>
+<span><span class="co">#&gt; 3:    0.00805288   0.7008052     0.03420376 0.6260783 0.06231277      1  0.33</span></span>
+<span><span class="co">#&gt; 4:    0.00805288   0.7008052     0.03420376 0.6260783 0.06231277      1  0.33</span></span>
+<span><span class="co">#&gt; 5:    0.00805288   0.7008052     0.03420376 0.6260783 0.06231277      1  0.33</span></span>
+<span><span class="co">#&gt; 6:    0.00805288   0.7008052     0.03420376 0.6260783 0.06231277      1  0.33</span></span>
 <span><span class="co">#&gt;         tau     tau.sd    ts    to endophily endophily.sd endophagy</span></span>
 <span><span class="co">#&gt;       &lt;num&gt;      &lt;num&gt; &lt;int&gt; &lt;int&gt;     &lt;num&gt;        &lt;num&gt;     &lt;num&gt;</span></span>
 <span><span class="co">#&gt; 1: 1.074949 0.02383553    10     5 0.7258244    0.1163184 0.5605694</span></span>
@@ -884,17 +1400,17 @@ parous and sac rates of <em>An. gambiae ss/coluzzii</em>, truncated to
 <span><span class="co">#&gt; 6: 1.074949 0.02383553    10     5 0.7258244    0.1163184 0.5605694</span></span>
 <span><span class="co">#&gt;    endophagy.sd coverage exposure    avg_vc avg_impact  draw</span></span>
 <span><span class="co">#&gt;           &lt;num&gt;    &lt;num&gt;    &lt;num&gt;     &lt;num&gt;      &lt;num&gt; &lt;int&gt;</span></span>
-<span><span class="co">#&gt; 1:  0.004730246      0.0        1 0.3563954 0.00000000     1</span></span>
-<span><span class="co">#&gt; 2:  0.004730246      0.1        1 0.3364269 0.05602913     1</span></span>
-<span><span class="co">#&gt; 3:  0.004730246      0.2        1 0.3204454 0.10087116     1</span></span>
-<span><span class="co">#&gt; 4:  0.004730246      0.3        1 0.3075969 0.13692227     1</span></span>
-<span><span class="co">#&gt; 5:  0.004730246      0.4        1 0.2972146 0.16605370     1</span></span>
-<span><span class="co">#&gt; 6:  0.004730246      0.5        1 0.2887761 0.18973105     1</span></span>
+<span><span class="co">#&gt; 1:  0.004730246      0.0        1 0.1802291 0.00000000     1</span></span>
+<span><span class="co">#&gt; 2:  0.004730246      0.1        1 0.1690312 0.06213166     1</span></span>
+<span><span class="co">#&gt; 3:  0.004730246      0.2        1 0.1603181 0.11047608     1</span></span>
+<span><span class="co">#&gt; 4:  0.004730246      0.3        1 0.1535023 0.14829329     1</span></span>
+<span><span class="co">#&gt; 5:  0.004730246      0.4        1 0.1481351 0.17807335     1</span></span>
+<span><span class="co">#&gt; 6:  0.004730246      0.5        1 0.1438736 0.20171840     1</span></span>
 <span></span>
 <span><span class="co"># With draws, plot_impact() shows the median and the 95% interval</span></span>
 <span><span class="fu"><a href="../reference/plot_impact.html">plot_impact</a></span><span class="op">(</span><span class="va">uncertainty_results</span>, title <span class="op">=</span> <span class="st">"200 draws of M and A0"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="AnophelesModel_files/figure-html/unnamed-chunk-26-1.png" class="r-plt" alt="Uncertainty band (median + 95% interval) across 200 draws of vector parameters." width="1093.75"><p class="caption">
+<img src="AnophelesModel_files/figure-html/unnamed-chunk-37-1.png" class="r-plt" alt="Uncertainty band (median + 95% interval) across 200 draws of vector parameters." width="1093.75"><p class="caption">
 Uncertainty band (median + 95% interval) across 200 draws of vector
 parameters.
 </p>
@@ -906,14 +1422,14 @@ then a “draw”, identified in the output by <code>species_name</code> and
 genus have their own rows; a species alone in its complex is listed
 once, as a species). A taxon whose bionomics are inconsistent with the
 host parameters stops the run with an error:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">all_species</span> <span class="op">=</span> <span class="va">vec_ent_param</span><span class="op">[</span><span class="va">vec_ent_param</span><span class="op">$</span><span class="va">level</span> <span class="op">==</span> <span class="st">"species"</span>, <span class="op">]</span></span>
 <span><span class="va">res_species</span> <span class="op">=</span> <span class="fu"><a href="../reference/run_interventions.html">run_interventions</a></span><span class="op">(</span><span class="va">single_scenario</span>, <span class="va">model_p</span>, coverage_vec <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>                                vec_param_sets <span class="op">=</span> <span class="va">all_species</span>, duration_years <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
 <p><strong>Intervention parameters.</strong> Each row of
 <code>interv_param_sets</code> replaces <code>param_sets</code> for its
 draw:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">7</span><span class="op">)</span></span>
 <span><span class="va">n_draws_interv</span> <span class="op">=</span> <span class="fl">50</span></span>
 <span><span class="va">interv_draws</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -933,7 +1449,7 @@ draw:</p>
 <span><span class="co">#&gt; [1] 550</span></span></code></pre></div>
 <p><strong>Several sources together</strong>, here 30 draws of both
 bionomics and intervention parameters:</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n_draws_joint</span> <span class="op">=</span> <span class="fl">30</span></span>
 <span><span class="va">joint_results</span> <span class="op">=</span> <span class="fu"><a href="../reference/run_interventions.html">run_interventions</a></span><span class="op">(</span></span>
 <span>    param_sets<span class="op">=</span><span class="va">single_scenario</span>, model_p<span class="op">=</span><span class="va">model_p</span>, coverage_vec<span class="op">=</span><span class="va">coverage_grid</span>,</span>
@@ -958,8 +1474,10 @@ host-seeking killing of dummy-host interventions adds up. The
 interventions are evaluated over the shorter of their two durations.
 There is no <code>exposure</code> argument, because the exposures of two
 interventions overlap (e.g. bites in bed are also indoor bites): pass
-exposure-adjusted coverages if needed.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+exposure-adjusted coverages if needed. Here, an ITN with custom
+efficacies and the built-in IRS parameterisation of Step 5 (ACTELLIC 300
+CS):</p>
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">interv_ITN</span> <span class="op">=</span> <span class="fu"><a href="../reference/build_intervention.html">build_intervention</a></span><span class="op">(</span></span>
 <span>    efficacy <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Deterrency <span class="op">=</span> <span class="fl">0.5</span>, PrePrandial <span class="op">=</span> <span class="fl">0.6</span>, PostPrandial <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span>,</span>
 <span>    halflife_attrition <span class="op">=</span> <span class="fl">180</span>, shape_attrition <span class="op">=</span> <span class="fl">2</span>, decay_attrition <span class="op">=</span> <span class="st">"weibull"</span>,</span>
@@ -967,8 +1485,8 @@ exposure-adjusted coverages if needed.</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; build_intervention: using standard (3-host) model with PrePrandial.</span></span>
 <span><span class="va">interv_IRS</span> <span class="op">=</span> <span class="fu"><a href="../reference/build_intervention.html">build_intervention</a></span><span class="op">(</span></span>
-<span>    efficacy <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Deterrency <span class="op">=</span> <span class="fl">0.0</span>, PrePrandial <span class="op">=</span> <span class="fl">0.3</span>, PostPrandial <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span>,</span>
-<span>    halflife_attrition <span class="op">=</span> <span class="fl">180</span>, shape_attrition <span class="op">=</span> <span class="fl">2</span>, decay_attrition <span class="op">=</span> <span class="st">"weibull"</span>,</span>
+<span>    efficacy <span class="op">=</span> <span class="va">irs_p</span><span class="op">$</span><span class="va">efficacy</span>, component_decay <span class="op">=</span> <span class="va">irs_p</span><span class="op">$</span><span class="va">component_decay</span>,</span>
+<span>    mode <span class="op">=</span> <span class="va">irs_p</span><span class="op">$</span><span class="va">mode</span>, decay_attrition <span class="op">=</span> <span class="st">"none"</span>,</span>
 <span>    duration_years <span class="op">=</span> <span class="fl">1</span>, model_p <span class="op">=</span> <span class="va">model_p</span>, name <span class="op">=</span> <span class="st">"IRS"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; build_intervention: using standard (3-host) model with PrePrandial.</span></span>
@@ -980,7 +1498,25 @@ exposure-adjusted coverages if needed.</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; ITN + IRS: assigned coverages 0.04 0.16 0.16 0.64</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Combined VC reduction:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">combined_impact</span> <span class="op">*</span> <span class="fl">100</span>, <span class="fl">1</span><span class="op">)</span>, <span class="st">"%\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Combined VC reduction: 88.1 %</span></span></code></pre></div>
+<span><span class="co">#&gt; Combined VC reduction: 94 %</span></span></code></pre></div>
+<p>To compare the combination with each intervention alone over coverage
+(both interventions at the same coverage):</p>
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">comb_coverages</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, by <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
+<span><span class="va">alone</span> <span class="op">=</span> <span class="fu"><a href="../reference/calculate_impact.html">calculate_impact</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">interv_ITN</span>, <span class="va">interv_IRS</span><span class="op">)</span>, <span class="va">comb_coverages</span>, <span class="va">model_p</span><span class="op">)</span></span>
+<span><span class="va">both</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">comb_coverages</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cov</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="../reference/calculate_combined_impact.html">calculate_combined_impact</a></span><span class="op">(</span></span>
+<span>    <span class="st">"ITN + IRS"</span>, <span class="va">interv_ITN</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span>, <span class="va">interv_IRS</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span>, <span class="va">cov</span>, <span class="va">cov</span>, model_p <span class="op">=</span> <span class="va">model_p</span><span class="op">)</span><span class="op">)</span>, <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="va">comb_results</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>name <span class="op">=</span> <span class="va">alone</span><span class="op">$</span><span class="va">name</span>, coverage <span class="op">=</span> <span class="va">alone</span><span class="op">$</span><span class="va">coverage</span>, avg_impact <span class="op">=</span> <span class="va">alone</span><span class="op">$</span><span class="va">avg_impact</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"ITN + IRS"</span>, coverage <span class="op">=</span> <span class="va">comb_coverages</span>, avg_impact <span class="op">=</span> <span class="va">both</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plot_impact.html">plot_impact</a></span><span class="op">(</span><span class="va">comb_results</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Ignoring unknown labels:</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="color: #00BB00;">fill</span> : <span style="color: #0000BB;">""</span></span></span></code></pre></div>
+<div class="figure">
+<img src="AnophelesModel_files/figure-html/unnamed-chunk-42-1.png" class="r-plt" alt="Impact of an ITN, IRS and their combination on the vectorial capacity." width="1093.75"><p class="caption">
+Impact of an ITN, IRS and their combination on the vectorial capacity.
+</p>
+</div>
 </div>
 </div>
 <div class="section level2">
@@ -1018,7 +1554,7 @@ dependency: <code><a href="../reference/get_OM_ento_snippet.html">get_OM_ento_sn
 without it, but <code><a href="../reference/define_OM_entomology.html">define_OM_entomology()</a></code> and
 <code><a href="../reference/define_OM_vector_control.html">define_OM_vector_control()</a></code> require it. Install it from
 GitHub:</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"SwissTPH/r-openMalariaUtilities"</span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="entomology">Entomology<a class="anchor" aria-label="anchor" href="#entomology"></a>
@@ -1050,8 +1586,10 @@ total EIR, given separately in the <code>scaledAnnualEIR</code>
 attribute of <code>&lt;entomology&gt;</code> (a number or a placeholder
 such as <code>"@EIR@"</code>). The share of a species is its relative
 abundance weighted by its sporozoite rate, computed by
-<code><a href="../reference/eir_shares.html">eir_shares()</a></code> (both are setting-specific; the values below
-are illustrative). The contributions are either:</p>
+<code><a href="../reference/eir_shares.html">eir_shares()</a></code> (both are setting-specific; below, the
+sporozoite rates are those of <span class="citation">(Kweyamba et al.
+2025)</span> and the relative abundances are illustrative). The
+contributions are either:</p>
 <ul>
 <li>
 <strong>fixed:</strong> pass the species shares as
@@ -1066,9 +1604,10 @@ species compositions (one row each), e.g. to loop scenarios over species
 mixes.</li>
 </ul>
 <p>Fixed contributions:</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/SwissTPH/AnophelesModel" class="external-link">AnophelesModel</a></span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># Sporozoite rates from Kweyamba et al. (2025)</span></span>
 <span><span class="va">spz</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Anopheles gambiae ss/coluzzii"</span> <span class="op">=</span> <span class="fl">0.114</span>, <span class="st">"Anopheles funestus"</span> <span class="op">=</span> <span class="fl">0.235</span><span class="op">)</span></span>
 <span><span class="va">mix</span> <span class="op">=</span> <span class="fu"><a href="../reference/eir_shares.html">eir_shares</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Anopheles gambiae ss/coluzzii"</span> <span class="op">=</span> <span class="fl">0.7</span>, <span class="st">"Anopheles funestus"</span> <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span>, <span class="va">spz</span><span class="op">)</span></span>
 <span><span class="va">mix</span></span>
@@ -1102,7 +1641,7 @@ species (<code>share</code>), the share of its species
 <p>Placeholder contributions, and their values for two compositions (the
 columns <code>contrib_&lt;population&gt;</code> fill the placeholders of
 the same name):</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">om_ento_ph</span> <span class="op">=</span> <span class="fu"><a href="../reference/get_OM_ento_snippet.html">get_OM_ento_snippet</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">mix</span><span class="op">)</span>, activity <span class="op">=</span> <span class="va">activity</span><span class="op">)</span></span>
 <span><span class="co">#&gt; get_OM_ento_snippet: annualEIR = a placeholder @contrib_&lt;population&gt;@ for the relative contribution of each population (values: om_ento_values()); set the total EIR with scaledAnnualEIR (e.g. defineEntomology(..., scaledAnnualEIR = "@EIR@")).</span></span>
 <span><span class="va">om_ento_ph</span><span class="op">$</span><span class="va">seasonalityParameters</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">annualEIR</span></span>
@@ -1137,7 +1676,7 @@ parameters. The seasonality is either fixed numbers, or placeholders
 (default <code>@m1@</code>, …, <code>@m12@</code>, filled per scenario
 by columns <code>m1</code>, …, <code>m12</code>), which need a recent
 openMalariaUtilities (older versions reject them with R &gt;= 4.3):</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># baseList: an openMalariaUtilities scenario</span></span>
 <span><span class="va">baseList</span> <span class="op">=</span> <span class="fu"><a href="../reference/define_OM_entomology.html">define_OM_entomology</a></span><span class="op">(</span><span class="va">baseList</span>, <span class="va">om_ento</span>,</span>
 <span>                                seasonality <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">8</span>, <span class="fl">6</span>, <span class="fl">3</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span>
@@ -1153,23 +1692,28 @@ openMalariaUtilities (older versions reject them with R &gt;= 4.3):</p>
 and its decays (attrition, and optionally insecticide decay), with no
 model or duration: the export builds the intervention with the
 entomology of the scenario, over the right period. It takes a built-in
-parameterisation from <code><a href="../reference/get_ITN_params.html">get_ITN_params()</a></code> (see
-<code><a href="../reference/list_ITN_params.html">list_ITN_params()</a></code> for the available nets and trials), or
-custom efficacies:</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+parameterisation from <code><a href="../reference/get_ITN_params.html">get_ITN_params()</a></code> or
+<code><a href="../reference/get_IRS_params.html">get_IRS_params()</a></code> (see <code><a href="../reference/list_ITN_params.html">list_ITN_params()</a></code> and
+<code><a href="../reference/list_IRS_params.html">list_IRS_params()</a></code> for the available products and trials),
+or custom efficacies:</p>
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Built-in: Interceptor G2, Kibondo hut trial, standard model</span></span>
 <span><span class="va">ig2</span> <span class="op">=</span> <span class="fu"><a href="../reference/om_vector_control.html">om_vector_control</a></span><span class="op">(</span><span class="fu"><a href="../reference/get_ITN_params.html">get_ITN_params</a></span><span class="op">(</span><span class="st">"Interceptor G2"</span>, <span class="st">"Kibondo"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
 <span>                        halflife_attrition <span class="op">=</span> <span class="fl">2</span> <span class="op">*</span> <span class="fl">365</span>, shape_attrition <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co"># Custom</span></span>
 <span><span class="va">custom</span> <span class="op">=</span> <span class="fu"><a href="../reference/om_vector_control.html">om_vector_control</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Deterrency <span class="op">=</span> <span class="fl">0.4</span>, PrePrandial <span class="op">=</span> <span class="fl">0.5</span>, PostPrandial <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span>,</span>
 <span>                           halflife_attrition <span class="op">=</span> <span class="fl">2</span> <span class="op">*</span> <span class="fl">365</span>, shape_attrition <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>                           name <span class="op">=</span> <span class="st">"Custom ITN"</span><span class="op">)</span></span></code></pre></div>
+<span>                           name <span class="op">=</span> <span class="st">"Custom ITN"</span><span class="op">)</span></span>
+<span><span class="co"># Built-in IRS: ACTELLIC 300 CS, Tchicaya hut trial; the decays are those of</span></span>
+<span><span class="co"># the sprayed product (no attrition)</span></span>
+<span><span class="va">actellic</span> <span class="op">=</span> <span class="fu"><a href="../reference/om_vector_control.html">om_vector_control</a></span><span class="op">(</span><span class="fu"><a href="../reference/get_IRS_params.html">get_IRS_params</a></span><span class="op">(</span><span class="st">"ACTELLIC 300 CS"</span>, <span class="st">"Tchicaya"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
+<span>                             decay_attrition <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></code></pre></div>
 <p><strong>Campaign schedules.</strong> <code><a href="../reference/om_campaigns.html">om_campaigns()</a></code>
 builds the <code>schedule</code> of campaigns: dates (regular, with
 <code>from</code>, <code>to</code> and <code>every</code>, or given) and
 coverages (numbers or placeholders such as <code>"@cov2021@"</code>, one
 per year with <code>by_year = TRUE</code>):</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/om_campaigns.html">om_campaigns</a></span><span class="op">(</span>dates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2021-01-01"</span>, <span class="st">"2024-01-01"</span><span class="op">)</span>, coverage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.8</span>, <span class="fl">0.6</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         date coverage</span></span>
 <span><span class="co">#&gt; 1 2021-01-01      0.8</span></span>
@@ -1184,11 +1728,25 @@ per year with <code>by_year = TRUE</code>):</p>
 <p><strong>Define and deploy.</strong>
 <code><a href="../reference/define_OM_vector_control.html">define_OM_vector_control()</a></code> writes the definition of the
 intervention and <code><a href="../reference/deploy_OM_vector_control.html">deploy_OM_vector_control()</a></code> its deployment,
-with the same <code>name</code> and a schedule:</p>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+with the same <code>name</code> and a schedule. The type of the
+intervention is given at the definition, with
+<code>intervention_type</code>: <code>"ITN"</code> (the default) or
+<code>"IRS"</code>. It decides which mosquito populations the effects
+reach (see <strong>Exposure</strong> below): the specification from
+<code><a href="../reference/om_vector_control.html">om_vector_control()</a></code> does not record it, so an IRS must be
+defined with <code>intervention_type = "IRS"</code> (the same argument
+exists in <code><a href="../reference/get_OM_xml.html">get_OM_xml()</a></code> and
+<code><a href="../reference/get_OM_GVI_snippet.html">get_OM_GVI_snippet()</a></code>):</p>
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">baseList</span> <span class="op">=</span> <span class="fu"><a href="../reference/define_OM_vector_control.html">define_OM_vector_control</a></span><span class="op">(</span><span class="va">baseList</span>, <span class="va">ig2</span>, intervention_type <span class="op">=</span> <span class="st">"ITN"</span>, name <span class="op">=</span> <span class="st">"IG2"</span><span class="op">)</span></span>
 <span><span class="va">schedule</span> <span class="op">=</span> <span class="fu"><a href="../reference/om_campaigns.html">om_campaigns</a></span><span class="op">(</span>dates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2021-01-01"</span>, <span class="st">"2024-01-01"</span><span class="op">)</span>, coverage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.8</span>, <span class="fl">0.6</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">baseList</span> <span class="op">=</span> <span class="fu"><a href="../reference/deploy_OM_vector_control.html">deploy_OM_vector_control</a></span><span class="op">(</span><span class="va">baseList</span>, <span class="st">"IG2"</span>, <span class="va">schedule</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">baseList</span> <span class="op">=</span> <span class="fu"><a href="../reference/deploy_OM_vector_control.html">deploy_OM_vector_control</a></span><span class="op">(</span><span class="va">baseList</span>, <span class="st">"IG2"</span>, <span class="va">schedule</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># IRS: yearly spraying before the rainy season</span></span>
+<span><span class="va">baseList</span> <span class="op">=</span> <span class="fu"><a href="../reference/define_OM_vector_control.html">define_OM_vector_control</a></span><span class="op">(</span><span class="va">baseList</span>, <span class="va">actellic</span>, intervention_type <span class="op">=</span> <span class="st">"IRS"</span>,</span>
+<span>                                    name <span class="op">=</span> <span class="st">"Actellic"</span><span class="op">)</span></span>
+<span><span class="va">baseList</span> <span class="op">=</span> <span class="fu"><a href="../reference/deploy_OM_vector_control.html">deploy_OM_vector_control</a></span><span class="op">(</span><span class="va">baseList</span>, <span class="st">"Actellic"</span>,</span>
+<span>                                    <span class="fu"><a href="../reference/om_campaigns.html">om_campaigns</a></span><span class="op">(</span><span class="st">"2021-05-01"</span>, <span class="st">"2024-05-01"</span>, coverage <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <ul>
 <li>
 <strong>Effects.</strong> Deterrency, pre-prandial and post-prandial
@@ -1200,38 +1758,30 @@ product, over 3 years for ITNs and 1 year for IRS
 decays are identical, the effects are written as a single
 component.</li>
 <li>
-<strong>Exposure.</strong> The effects act on the mosquito
-populations exposed in bed (ITN) or resting indoors (IRS), see
-<code>shares</code> above (all bites without activity patterns, with a
-warning).</li>
+<strong>Exposure.</strong> Depending on
+<code>intervention_type</code>, the effects act on the mosquito
+populations exposed in bed (ITN) or resting indoors (IRS; biting indoors
+with <code>irs_exposure = "indoor_biting"</code> in
+<code><a href="../reference/get_OM_ento_snippet.html">get_OM_ento_snippet()</a></code>), see <code>shares</code> above (all
+bites without activity patterns, with a warning).</li>
 <li>
 <strong>Same people.</strong> The deployment holds all the
 components of the intervention, so that all effects reach the same
 people.</li>
 </ul>
+<p>The decay functions are those of OpenMalaria (see the <a href="https://github.com/SwissTPH/openmalaria/wiki/ModelDecayFunctions" class="external-link">description
+in the OpenMalaria wiki</a>).</p>
 <p>Deployments restricted to age groups, and continuous deployment
 (e.g. EPI), are described in <a href="#age-specific-deployments">Age-specific deployments</a> below.</p>
-<p><strong>What has been checked in OpenMalaria.</strong> The export was
-run in OpenMalaria through openMalariaUtilities and its entomological
-outputs checked (each effect on its own parameter, in the populations it
-should reach, decays, campaigns):</p>
-<ul>
-<li>OpenMalaria 44: standard ITNs deployed by campaigns (also refresh on
-redeployment and baseline EIR);</li>
-<li>OpenMalaria 49: standard ITNs (same effects as in 44), dummy-host
-nets (below), a list of nets with placeholder decays (identical to the
-nets defined separately), IRS (both IRS exposure definitions),
-age-restricted, cumulative and continuous deployments.</li>
-</ul>
 <p>The plain-text route (<code><a href="../reference/get_OM_xml.html">get_OM_xml()</a></code>) writes the same XML
-as the openMalariaUtilities route. Sub-population deployments have not
-been run in OpenMalaria.</p>
-<p><strong>Dummy-host nets.</strong> The GVI has deterrency and
-post-prandial killing only. Host-seeking killing, which the GVI cannot
-represent, is written as it is in the model, a dummy host on which every
-mosquito that finds it dies: for each campaign, an OpenMalaria non-human
-host (<code>&lt;name&gt;_dummy_&lt;k&gt;</code>, added at the campaign
-date), whose availability relative to an adult human is the coverage ×
+as the openMalariaUtilities route.</p>
+<p><strong>Dummy-host nets.</strong> (requires OpenMalaria schema 49)
+The GVI has deterrency and post-prandial killing only. Host-seeking
+killing, which the GVI cannot represent, is written as it is in the
+model, a dummy host on which every mosquito that finds it dies: for each
+campaign, an OpenMalaria non-human host
+(<code>&lt;name&gt;_dummy_&lt;k&gt;</code>, added at the campaign date),
+whose availability relative to an adult human is the coverage ×
 <code>KillingDuringHostSeekingAbsolute</code> / human availability, and
 decays as the GVI effects do: attrition × insecticide decay of
 host-seeking killing, exact when it is a single OpenMalaria decay,
@@ -1251,19 +1801,13 @@ this package’s model), host-seeking killing is therefore stronger in
 OpenMalaria than in the package, by the ratio of adult to mean human
 availability (1.35 in the scenario checked, with a Tanzanian
 demography). This choice may be revisited.</p>
-<p>Increasing decays need <strong>OpenMalaria schema 46 or
-later</strong> (checked with 49): set <code>OMVersion = 49L</code> in
-the <code>baseList</code> (or <code>schema = 49</code> in
-<code><a href="../reference/get_OM_xml.html">get_OM_xml()</a></code>); from schema 49, the entomology is written
-without <code>propInfected</code> / <code>propInfectious</code>, which
-49 removed. Standard nets work with both 44 and 49.</p>
 <p>The dummy hosts are written by
 <code><a href="../reference/deploy_OM_vector_control.html">deploy_OM_vector_control()</a></code>, with the schedule. A dummy-host
 intervention is deployed <strong>once</strong>, with the whole schedule,
 and cannot be restricted to a sub-population, by age, or be cumulative.
 The hosts last until <code>end_date</code> if given (e.g. in
 <code><a href="../reference/om_campaigns.html">om_campaigns()</a></code>), otherwise 100 years:</p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ig2_dh</span> <span class="op">=</span> <span class="fu"><a href="../reference/om_vector_control.html">om_vector_control</a></span><span class="op">(</span><span class="fu"><a href="../reference/get_ITN_params.html">get_ITN_params</a></span><span class="op">(</span><span class="st">"Interceptor G2"</span>, <span class="st">"Kibondo"</span>,</span>
 <span>                                          mode <span class="op">=</span> <span class="st">"dummy_host"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
 <span>                           halflife_attrition <span class="op">=</span> <span class="fl">2</span> <span class="op">*</span> <span class="fl">365</span>, shape_attrition <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
@@ -1306,11 +1850,11 @@ placeholders unless the net and the coverages are fixed; their decay
 </ul>
 <p>Here the built-in and the custom net as alternatives, with
 placeholder coverages and decays:</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nets</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>IG2 <span class="op">=</span> <span class="va">ig2</span>, custom <span class="op">=</span> <span class="va">custom</span><span class="op">)</span></span>
 <span><span class="va">schedule_ph</span> <span class="op">=</span> <span class="fu"><a href="../reference/om_campaigns.html">om_campaigns</a></span><span class="op">(</span><span class="st">"2021-01-01"</span>, <span class="st">"2024-01-01"</span>, every <span class="op">=</span> <span class="st">"3 years"</span>,</span>
 <span>                           coverage <span class="op">=</span> <span class="st">"@cov@"</span>, by_year <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">baseList</span> <span class="op">=</span> <span class="fu"><a href="../reference/define_OM_vector_control.html">define_OM_vector_control</a></span><span class="op">(</span><span class="va">baseList</span>, <span class="va">nets</span>, name <span class="op">=</span> <span class="st">"ITN"</span>, decay <span class="op">=</span> <span class="st">"placeholder"</span><span class="op">)</span></span>
 <span><span class="va">baseList</span> <span class="op">=</span> <span class="fu"><a href="../reference/deploy_OM_vector_control.html">deploy_OM_vector_control</a></span><span class="op">(</span><span class="va">baseList</span>, <span class="st">"ITN"</span>, <span class="va">schedule_ph</span><span class="op">)</span></span></code></pre></div>
 <p><strong>Filling the scenario table.</strong> The scenario table is
@@ -1332,7 +1876,7 @@ decay is this attrition combined with its insecticide decay (the dummy
 hosts take the attrition as it is, their insecticide decay being
 separate; <code>combine = FALSE</code> writes final decays given per
 effect instead):</p>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Without openMalariaUtilities, the same definition and deployment as text</span></span>
 <span><span class="va">xml</span> <span class="op">=</span> <span class="fu"><a href="../reference/get_OM_xml.html">get_OM_xml</a></span><span class="op">(</span><span class="va">om_ento</span>, <span class="va">nets</span>, <span class="va">schedule_ph</span>, name <span class="op">=</span> <span class="st">"ITN"</span>, decay <span class="op">=</span> <span class="st">"placeholder"</span>,</span>
 <span>                 entomology <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -1369,7 +1913,7 @@ list of openMalariaUtilities’ <code>defineVectorControl()</code>, and
 They are useful to write the deployment yourself, e.g. with
 openMalariaUtilities’ <code>deployIT()</code>; in that case, deploy all
 components of an intervention together.</p>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">om_gvi</span> <span class="op">=</span> <span class="fu"><a href="../reference/get_OM_GVI_snippet.html">get_OM_GVI_snippet</a></span><span class="op">(</span><span class="va">ig2</span>, <span class="va">om_ento</span>, intervention_type <span class="op">=</span> <span class="st">"ITN"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; OpenMalaria export: Deterrency decay = Weibull fitted to attrition x insecticide decay (rmse 0.00117)</span></span>
 <span><span class="co">#&gt; OpenMalaria export: PrePrandial decay = Weibull fitted to attrition x insecticide decay (rmse 0.00113)</span></span>
@@ -1415,7 +1959,7 @@ goes; <code>writeLines(unlist(xml), "file.xml")</code> saves them.
 <code>get_OM_xml(om_ento)</code> gives the entomology only; for several
 interventions, call it once per intervention with
 <code>entomology = FALSE</code> after the first.</p>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">schedule</span> <span class="op">=</span> <span class="fu"><a href="../reference/om_campaigns.html">om_campaigns</a></span><span class="op">(</span><span class="st">"2021-01-01"</span>, <span class="st">"2024-01-01"</span>, every <span class="op">=</span> <span class="st">"3 years"</span>,</span>
 <span>                        coverage <span class="op">=</span> <span class="st">"@cov@"</span>, by_year <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">xml</span> <span class="op">=</span> <span class="fu"><a href="../reference/get_OM_xml.html">get_OM_xml</a></span><span class="op">(</span><span class="va">om_ento</span>, <span class="va">ig2</span>, <span class="va">schedule</span>, name <span class="op">=</span> <span class="st">"IG2"</span><span class="op">)</span></span>
@@ -1456,13 +2000,13 @@ campaign of the schedule to that age range; the coverage is then the
 coverage within the age group. Give <strong>both or neither</strong>: a
 single limit is an error, to avoid a deployment that silently reaches
 all ages. Here the IG2 net to under-fives, in 2021 and 2024:</p>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">baseList</span> <span class="op">=</span> <span class="fu"><a href="../reference/define_OM_vector_control.html">define_OM_vector_control</a></span><span class="op">(</span><span class="va">baseList</span>, <span class="va">ig2</span>, name <span class="op">=</span> <span class="st">"IG2"</span><span class="op">)</span></span>
 <span><span class="va">schedule_u5</span> <span class="op">=</span> <span class="fu"><a href="../reference/om_campaigns.html">om_campaigns</a></span><span class="op">(</span>dates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2021-01-01"</span>, <span class="st">"2024-01-01"</span><span class="op">)</span>,</span>
 <span>                           coverage <span class="op">=</span> <span class="st">"@covU5@"</span>, by_year <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">baseList</span> <span class="op">=</span> <span class="fu"><a href="../reference/deploy_OM_vector_control.html">deploy_OM_vector_control</a></span><span class="op">(</span><span class="va">baseList</span>, <span class="st">"IG2"</span>, <span class="va">schedule_u5</span>, minAge <span class="op">=</span> <span class="fl">0</span>, maxAge <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></code></pre></div>
 <p>The same deployment as text:</p>
-<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">schedule_u5</span> <span class="op">=</span> <span class="fu"><a href="../reference/om_campaigns.html">om_campaigns</a></span><span class="op">(</span>dates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2021-01-01"</span>, <span class="st">"2024-01-01"</span><span class="op">)</span>,</span>
 <span>                           coverage <span class="op">=</span> <span class="st">"@covU5@"</span>, by_year <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">xml_u5</span> <span class="op">=</span> <span class="fu"><a href="../reference/get_OM_xml.html">get_OM_xml</a></span><span class="op">(</span><span class="va">om_ento</span>, <span class="va">ig2</span>, <span class="va">schedule_u5</span>, name <span class="op">=</span> <span class="st">"IG2"</span>,</span>
@@ -1493,11 +2037,11 @@ end). It is used as the <code>schedule</code>; campaign options
 (<code>minAge</code>, <code>maxAge</code>, <code>cumulative</code>,
 <code>end_date</code>) do not apply, but <code>subpop</code> does. Here
 nets to infants at 3 months (EPI), from 2021:</p>
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">baseList</span> <span class="op">=</span> <span class="fu"><a href="../reference/deploy_OM_vector_control.html">deploy_OM_vector_control</a></span><span class="op">(</span><span class="va">baseList</span>, <span class="st">"IG2"</span>,</span>
 <span>    <span class="fu"><a href="../reference/om_continuous.html">om_continuous</a></span><span class="op">(</span>age <span class="op">=</span> <span class="fl">0.25</span>, coverage <span class="op">=</span> <span class="st">"@covEPI@"</span>, begin <span class="op">=</span> <span class="st">"2021-01-01"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>The same deployment as text:</p>
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cont</span> <span class="op">=</span> <span class="fu"><a href="../reference/om_continuous.html">om_continuous</a></span><span class="op">(</span>age <span class="op">=</span> <span class="fl">0.25</span>, coverage <span class="op">=</span> <span class="st">"@covEPI@"</span>, begin <span class="op">=</span> <span class="st">"2021-01-01"</span><span class="op">)</span></span>
 <span><span class="va">xml_cont</span> <span class="op">=</span> <span class="fu"><a href="../reference/get_OM_xml.html">get_OM_xml</a></span><span class="op">(</span><span class="va">om_ento</span>, <span class="va">ig2</span>, <span class="va">cont</span>, name <span class="op">=</span> <span class="st">"IG2"</span>, entomology <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; OpenMalaria export: Deterrency decay = Weibull fitted to attrition x insecticide decay (rmse 0.00117)</span></span>
@@ -1531,9 +2075,11 @@ Transmitted by Anopheles Albimanus.”</span> <em>Malaria Journal</em> 18
 (1): 263.
 </div>
 <div id="ref-champagne2025" class="csl-entry">
-Champagne, Clara et al. 2025. <span>“Parameterisation of Vector Control
-Interventions for Entomological Models of Malaria Transmission.”</span>
-<em>In Preparation</em>.
+Champagne, Clara, Jeanne Lemant, Alphonce Assenga, Ummi A. Kibondo, Ruth
+G. Lekundayo, Emmanuel Mbuba, Jason Moore, et al. 2025. <span>“Cascades
+of Effectiveness of Next-Generation Insecticide-Treated Nets Against
+Malaria, from Entomological Trials to Real-Life Conditions.”</span>
+<em>Nature Communications</em> 16: 11162. <a href="https://doi.org/10.1038/s41467-025-66130-y" class="external-link">https://doi.org/10.1038/s41467-025-66130-y</a>.
 </div>
 <div id="ref-Chitnis2008" class="csl-entry">
 Chitnis, Nakul, Thomas Smith, and Richard Steketee. 2008. <span>“A
@@ -1541,12 +2087,50 @@ Mathematical Model for the Dynamics of Malaria in Mosquitoes Feeding on
 a Heterogeneous Host Population.”</span> <em>Journal of Biological
 Dynamics</em> 2 (3): 259–85. <a href="https://doi.org/10.1080/17513750701769857" class="external-link">https://doi.org/10.1080/17513750701769857</a>.
 </div>
+<div id="ref-kweyamba2025" class="csl-entry">
+Kweyamba, Prisca A., Lorenz M. Hofer, Ummi A. Kibondo, Rehema Y. Mwanga,
+Rajabu M. Sayi, Fatuma Matwewe, Dickson W. Lwetoijera, Mgeni M. Tambwe,
+and Sarah J. Moore. 2025. <span>“Contrasting Vector Competence of Three
+Main <span>East African</span> <span>Anopheles</span> Malaria Vector
+Mosquitoes for <span class="nocase">Plasmodium
+falciparum</span>.”</span> <em>Scientific Reports</em> 15: 2286. <a href="https://doi.org/10.1038/s41598-025-86409-w" class="external-link">https://doi.org/10.1038/s41598-025-86409-w</a>.
+</div>
+<div id="ref-lemant2026" class="csl-entry">
+Lemant, Jeanne, Aurélien Tarroux, Thomas A. Smith, Barnabas Zogo, Monica
+Golumbeanu, Olukayode G. Odufuwa, Seth Irish, Sarah J. Moore, Emilie
+Pothin, and Clara Champagne. 2026. <span>“Estimating Mosquito Bionomics
+Parameters with a Hierarchical <span>Bayesian</span> Model.”</span>
+<em>Current Research in Parasitology &amp; Vector-Borne Diseases</em>
+10: 100411. <a href="https://doi.org/10.1016/j.crpvbd.2026.100411" class="external-link">https://doi.org/10.1016/j.crpvbd.2026.100411</a>.
+</div>
 <div id="ref-Sherrard-Smith15086" class="csl-entry">
 Sherrard-Smith, Ellie, Janetta E. Skarp, Andrew D. Beale, Christen
 Fornadel, Laura C. Norris, Sarah J. Moore, Selam Mihreteab, et al. 2019.
 <span>“Mosquito Feeding Behavior and How It Influences Residual Malaria
 Transmission Across Africa.”</span> <em>Proceedings of the National
 Academy of Sciences</em> 116 (30): 15086–95. <a href="https://doi.org/10.1073/pnas.1820646116" class="external-link">https://doi.org/10.1073/pnas.1820646116</a>.
+</div>
+<div id="ref-Smith2006" class="csl-entry">
+Smith, Thomas, Gerry F Killeen, Nicolas Maire, Amanda Ross, Louis
+Molineaux, Fabrizio Tediosi, Guy Hutton, Jurg Utzinger, Klaus Dietz, and
+Marcel Tanner. 2006. <span>“Mathematical Modeling of the Impact of
+Malaria Vaccines on the Clinical Epidemiology and Natural History of
+Plasmodium Falciparum Malaria: Overview.”</span> <em>The American
+Journal of Tropical Medicine and Hygiene</em> 75 (2_suppl): 1–10.
+</div>
+<div id="ref-stein1987" class="csl-entry">
+Stein, Michael. 1987. <span>“Large Sample Properties of Simulations
+Using Latin Hypercube Sampling.”</span> <em>Technometrics</em> 29 (2):
+143–51.
+</div>
+<div id="ref-tchicaya2014" class="csl-entry">
+Tchicaya, Emile S, Christian Nsanzabana, Thomas A Smith, Jennifer Donzé,
+Maiti Laserna de Hipsl, Yao Tano, Pie Müller, Olivier JT Briët, Jürg
+Utzinger, and Benjamin G Koudou. 2014. <span>“Micro-Encapsulated
+Pirimiphos-Methyl Shows High Insecticidal Efficacy and Long Residual
+Activity Against Pyrethroid-Resistant Malaria Vectors in Central
+<span>C</span>ôte d’<span>I</span>voire.”</span> <em>Malaria
+Journal</em> 13: 332. <a href="https://doi.org/10.1186/1475-2875-13-332" class="external-link">https://doi.org/10.1186/1475-2875-13-332</a>.
 </div>
 </div>
 </div>
